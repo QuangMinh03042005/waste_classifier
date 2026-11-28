@@ -185,7 +185,7 @@ Chi tiết: [docs/RQ1/external_validation.md](docs/RQ1/external_validation.md).
 
 - Cùng split, cùng preprocessing, cùng ngân sách cho các thí nghiệm so sánh.
 - Ghi config, seed, git commit, environment.
-- RQ1 dùng 5 seed; RQ2/RQ3 dùng 3 seed.
+- RQ1 và RQ3 dùng 5 seed; RQ2 dùng 3 seed.
 - Chọn epoch theo validation Macro-F1.
 - Chỉ dùng test set cho đánh giá cuối.
 - Không dùng test/external để chọn epoch, threshold hay cấu hình.
@@ -368,7 +368,7 @@ Training trên GPU: xem [docs/colab.md](docs/colab.md) (Colab) hoặc
 - [x] Đồng nhất patience 20, chạy lại Custom và pretrained (5 seed).
 - [x] Phân tích RQ1, efficiency, Grad-CAM, external GD.
 - [x] RQ3 cross-dataset (P1, P2) và pooled (P3), **5 seed**, bản chính 50 epoch — 15 run.
-- [x] RQ3 mix-ratio 0/25/50/75% × 3 seed, bản chính 50 epoch — 12 run (tổng **27 run**).
+- [x] RQ3 mix-ratio 0/25/50/75% × 5 seed, bản chính 50 epoch — 20 run (tổng **35 run**).
 - [x] RQ3 phụ lục so sánh ngân sách 30 epoch (21 run) + Grad-CAM lỗi cross-dataset.
 - [x] Phân tích RQ3: domain shift, chấm công bằng trên held-out, dose-response.
 - [x] Tracking Excel RQ3 và notebook RQ3 kèm PDF.

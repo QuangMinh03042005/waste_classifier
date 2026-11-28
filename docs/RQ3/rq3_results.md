@@ -8,23 +8,23 @@ Tiêu chí: pooled cao hơn single-source ≥ 0.02 Macro-F1 trên **cả hai** n
 
 | Protocol | Train | Test | n_seeds | n_test | Macro-F1 (mean ± std) | CI95 (±) | Accuracy | Balanced acc | Val Macro-F1 (in-domain) | Gap val−test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mix: TrashNet 25% | realwaste+trashnet | realwaste | 3 | 463 | 0.9006 ± 0.0082 | 0.0205 | 0.9035 | 0.9016 | 0.8554 | -0.0453 |
+| Mix: TrashNet 25% | realwaste+trashnet | realwaste | 5 | 463 | 0.9013 ± 0.0089 | 0.0111 | 0.9041 | 0.9012 | 0.8547 | -0.0466 |
 | Pooled (TrashNet 100%) | pooled | realwaste | 5 | 463 | 0.8992 ± 0.0037 | 0.0045 | 0.9015 | 0.8999 | 0.8948 | -0.0044 |
-| Mix: TrashNet 50% | realwaste+trashnet | realwaste | 3 | 463 | 0.8932 ± 0.0083 | 0.0206 | 0.8956 | 0.8931 | 0.8723 | -0.0209 |
-| Mix: TrashNet 75% | realwaste+trashnet | realwaste | 3 | 463 | 0.8903 ± 0.0019 | 0.0046 | 0.8949 | 0.8890 | 0.8866 | -0.0037 |
-| Mix: TrashNet 0% | realwaste | realwaste | 3 | 463 | 0.8697 ± 0.0357 | 0.0886 | 0.8690 | 0.8670 | 0.6662 | -0.2034 |
+| Mix: TrashNet 50% | realwaste+trashnet | realwaste | 5 | 463 | 0.8948 ± 0.0072 | 0.0090 | 0.8972 | 0.8938 | 0.8748 | -0.0201 |
+| Mix: TrashNet 75% | realwaste+trashnet | realwaste | 5 | 463 | 0.8928 ± 0.0060 | 0.0074 | 0.8968 | 0.8908 | 0.8841 | -0.0087 |
+| Mix: TrashNet 0% | realwaste | realwaste | 5 | 463 | 0.8506 ± 0.0492 | 0.0611 | 0.8514 | 0.8451 | 0.6649 | -0.1858 |
 | TrashNet → RealWaste | trashnet | realwaste | 5 | 3092 | 0.4694 ± 0.0154 | 0.0191 | 0.5173 | 0.4924 | 0.9120 | 0.4426 |
 | Pooled (TrashNet 100%) | pooled | trashnet | 5 | 360 | 0.8869 ± 0.0081 | 0.0100 | 0.8889 | 0.8850 | 0.8948 | 0.0078 |
-| Mix: TrashNet 75% | realwaste+trashnet | trashnet | 3 | 360 | 0.8614 ± 0.0065 | 0.0161 | 0.8630 | 0.8568 | 0.8866 | 0.0252 |
-| Mix: TrashNet 50% | realwaste+trashnet | trashnet | 3 | 360 | 0.8413 ± 0.0058 | 0.0145 | 0.8435 | 0.8382 | 0.8723 | 0.0310 |
-| Mix: TrashNet 25% | realwaste+trashnet | trashnet | 3 | 360 | 0.7860 ± 0.0206 | 0.0513 | 0.7935 | 0.7845 | 0.8554 | 0.0694 |
-| Mix: TrashNet 0% | realwaste | trashnet | 3 | 360 | 0.3826 ± 0.0518 | 0.1288 | 0.3917 | 0.4104 | 0.6662 | 0.2837 |
+| Mix: TrashNet 75% | realwaste+trashnet | trashnet | 5 | 360 | 0.8692 ± 0.0172 | 0.0214 | 0.8706 | 0.8650 | 0.8841 | 0.0149 |
+| Mix: TrashNet 50% | realwaste+trashnet | trashnet | 5 | 360 | 0.8485 ± 0.0108 | 0.0134 | 0.8500 | 0.8453 | 0.8748 | 0.0263 |
+| Mix: TrashNet 25% | realwaste+trashnet | trashnet | 5 | 360 | 0.8009 ± 0.0252 | 0.0312 | 0.8067 | 0.7985 | 0.8547 | 0.0538 |
+| Mix: TrashNet 0% | realwaste | trashnet | 5 | 360 | 0.4032 ± 0.0474 | 0.0588 | 0.4100 | 0.4265 | 0.6649 | 0.2616 |
 | RealWaste → TrashNet | realwaste | trashnet | 5 | 2390 | 0.2971 ± 0.0432 | 0.0537 | 0.3078 | 0.3297 | 0.8996 | 0.6025 |
 | Pooled (TrashNet 100%) | pooled | all | 5 | 823 | 0.8945 ± 0.0059 | 0.0073 | 0.8960 | 0.8944 | 0.8948 | 0.0003 |
-| Mix: TrashNet 75% | realwaste+trashnet | all | 3 | 823 | 0.8790 ± 0.0041 | 0.0102 | 0.8809 | 0.8781 | 0.8866 | 0.0076 |
-| Mix: TrashNet 50% | realwaste+trashnet | all | 3 | 823 | 0.8714 ± 0.0063 | 0.0157 | 0.8728 | 0.8711 | 0.8723 | 0.0009 |
-| Mix: TrashNet 25% | realwaste+trashnet | all | 3 | 823 | 0.8531 ± 0.0129 | 0.0320 | 0.8554 | 0.8546 | 0.8554 | 0.0023 |
-| Mix: TrashNet 0% | realwaste | all | 3 | 823 | 0.6593 ± 0.0050 | 0.0125 | 0.6602 | 0.6625 | 0.6662 | 0.0069 |
+| Mix: TrashNet 75% | realwaste+trashnet | all | 5 | 823 | 0.8838 ± 0.0080 | 0.0099 | 0.8853 | 0.8824 | 0.8841 | 0.0003 |
+| Mix: TrashNet 50% | realwaste+trashnet | all | 5 | 823 | 0.8752 ± 0.0069 | 0.0086 | 0.8765 | 0.8749 | 0.8748 | -0.0005 |
+| Mix: TrashNet 25% | realwaste+trashnet | all | 5 | 823 | 0.8590 ± 0.0124 | 0.0154 | 0.8615 | 0.8595 | 0.8547 | -0.0043 |
+| Mix: TrashNet 0% | realwaste | all | 5 | 823 | 0.6579 ± 0.0115 | 0.0142 | 0.6583 | 0.6603 | 0.6649 | 0.0069 |
 
 ## Môi trường và thời gian
 
@@ -33,10 +33,10 @@ Tiêu chí: pooled cao hơn single-source ≥ 0.02 Macro-F1 trên **cả hai** n
 | RealWaste → TrashNet | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 2.7 | 1,522,981 |
 | TrashNet → RealWaste | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 2.3 | 1,522,981 |
 | Pooled (TrashNet 100%) | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 5.0 | 1,522,981 |
-| Mix: TrashNet 0% | 3 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 2.3 | 1,522,981 |
-| Mix: TrashNet 25% | 3 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 4.3 | 1,522,981 |
-| Mix: TrashNet 50% | 3 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 3.8 | 1,522,981 |
-| Mix: TrashNet 75% | 3 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 3.9 | 1,522,981 |
+| Mix: TrashNet 0% | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 2.0 | 1,522,981 |
+| Mix: TrashNet 25% | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 3.7 | 1,522,981 |
+| Mix: TrashNet 50% | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 3.8 | 1,522,981 |
+| Mix: TrashNet 75% | 5 | NVIDIA GeForce RTX 5070 | 2.15.0+cu132 | 13.2 | 3.9 | 1,522,981 |
 
 ## Lưu ý phương pháp
 
@@ -77,16 +77,17 @@ RealWaste giữ 100% train; cột là tỉ lệ group TrashNet train được th
 
 | TrashNet % | Macro-F1 realwaste | Macro-F1 trashnet |
 | --- | --- | --- |
-| 0 | 0.8697 ± 0.0357 | 0.3826 ± 0.0518 |
-| 25 | 0.9006 ± 0.0082 | 0.7860 ± 0.0206 |
-| 50 | 0.8932 ± 0.0083 | 0.8413 ± 0.0058 |
-| 75 | 0.8903 ± 0.0019 | 0.8614 ± 0.0065 |
+| 0 | 0.8506 ± 0.0492 | 0.4032 ± 0.0474 |
+| 25 | 0.9013 ± 0.0089 | 0.8009 ± 0.0252 |
+| 50 | 0.8948 ± 0.0072 | 0.8485 ± 0.0108 |
+| 75 | 0.8928 ± 0.0060 | 0.8692 ± 0.0172 |
 | 100 | 0.8992 ± 0.0037 | 0.8869 ± 0.0081 |
 
-- Tăng 0% → 25%: **+0.4034** Macro-F1 trên TrashNet (tiêu chí ≥ +0.05).
-- Mức 50%: **0.8413** trên TrashNet (tiêu chí ≥ 0.80).
-- RealWaste giảm khi lên 50%: **-0.0236** (tiêu chí ≤ 0.03).
+- Tăng 0% → 25%: **+0.3977** Macro-F1 trên TrashNet (tiêu chí ≥ +0.05).
+- Mức 50%: **0.8485** trên TrashNet (tiêu chí ≥ 0.80).
+- RealWaste thay đổi khi lên 50%: **+0.0442** (tiêu chí: không giảm quá 0.03).
 - Tiêu chí plan: **đạt**.
+- So 50% với 75%: chênh **+0.0207**, CI95 của hiệu số ±0.0253 ⇒ **không kết luận được**.
 
 **Lưu ý:** val dùng cả hai nguồn ở mọi mức tỉ lệ. Với mức 0%, val TrashNet là ngoài miền nên epoch được chọn có thể chưa tối ưu cho RealWaste; đọc kèm cột Val Macro-F1 và Gap val−test trong bảng tổng hợp.
 
@@ -94,18 +95,18 @@ RealWaste giữ 100% train; cột là tỉ lệ group TrashNet train được th
 
 | label | test_source | cardboard | glass | metal | paper | plastic |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mix: TrashNet 0% | all | 0.5376 | 0.6246 | 0.7333 | 0.6865 | 0.7144 |
-| Mix: TrashNet 0% | realwaste | 0.8496 | 0.8749 | 0.8637 | 0.8951 | 0.8650 |
-| Mix: TrashNet 0% | trashnet | 0.3717 | 0.3433 | 0.4786 | 0.4313 | 0.2880 |
-| Mix: TrashNet 25% | all | 0.8545 | 0.8247 | 0.8364 | 0.8713 | 0.8783 |
-| Mix: TrashNet 25% | realwaste | 0.8627 | 0.9275 | 0.9077 | 0.8850 | 0.9203 |
-| Mix: TrashNet 25% | trashnet | 0.8456 | 0.7435 | 0.6821 | 0.8597 | 0.7991 |
-| Mix: TrashNet 50% | all | 0.8760 | 0.8477 | 0.8583 | 0.8888 | 0.8861 |
-| Mix: TrashNet 50% | realwaste | 0.8490 | 0.9189 | 0.8917 | 0.8945 | 0.9120 |
-| Mix: TrashNet 50% | trashnet | 0.9061 | 0.7889 | 0.7896 | 0.8841 | 0.8379 |
-| Mix: TrashNet 75% | all | 0.8624 | 0.8785 | 0.8716 | 0.8840 | 0.8985 |
-| Mix: TrashNet 75% | realwaste | 0.8319 | 0.9234 | 0.8926 | 0.8811 | 0.9224 |
-| Mix: TrashNet 75% | trashnet | 0.8964 | 0.8425 | 0.8279 | 0.8865 | 0.8534 |
+| Mix: TrashNet 0% | all | 0.5335 | 0.6357 | 0.7313 | 0.6923 | 0.6969 |
+| Mix: TrashNet 0% | realwaste | 0.8284 | 0.8404 | 0.8530 | 0.8898 | 0.8417 |
+| Mix: TrashNet 0% | trashnet | 0.3720 | 0.4228 | 0.4921 | 0.4489 | 0.2804 |
+| Mix: TrashNet 25% | all | 0.8616 | 0.8251 | 0.8476 | 0.8803 | 0.8806 |
+| Mix: TrashNet 25% | realwaste | 0.8643 | 0.9253 | 0.9060 | 0.8914 | 0.9197 |
+| Mix: TrashNet 25% | trashnet | 0.8583 | 0.7454 | 0.7232 | 0.8711 | 0.8066 |
+| Mix: TrashNet 50% | all | 0.8799 | 0.8511 | 0.8659 | 0.8917 | 0.8876 |
+| Mix: TrashNet 50% | realwaste | 0.8556 | 0.9151 | 0.8957 | 0.8971 | 0.9106 |
+| Mix: TrashNet 50% | trashnet | 0.9069 | 0.7992 | 0.8050 | 0.8874 | 0.8440 |
+| Mix: TrashNet 75% | all | 0.8730 | 0.8809 | 0.8760 | 0.8887 | 0.9003 |
+| Mix: TrashNet 75% | realwaste | 0.8433 | 0.9244 | 0.8946 | 0.8806 | 0.9212 |
+| Mix: TrashNet 75% | trashnet | 0.9057 | 0.8463 | 0.8377 | 0.8957 | 0.8605 |
 | Pooled (TrashNet 100%) | all | 0.8875 | 0.8819 | 0.8827 | 0.9101 | 0.9101 |
 | Pooled (TrashNet 100%) | realwaste | 0.8667 | 0.9172 | 0.8957 | 0.8976 | 0.9186 |
 | Pooled (TrashNet 100%) | trashnet | 0.9103 | 0.8529 | 0.8565 | 0.9210 | 0.8941 |
@@ -130,30 +131,30 @@ Cộng dồn toàn bộ seed của từng arm; tỉ lệ tính trên số ảnh 
 | Pooled (TrashNet 100%) | trashnet | metal → glass | 34 | 0.1100 |
 | Pooled (TrashNet 100%) | trashnet | glass → plastic | 26 | 0.0690 |
 | Pooled (TrashNet 100%) | trashnet | cardboard → paper | 23 | 0.0750 |
-| Mix: TrashNet 0% | realwaste | plastic → metal | 46 | 0.1110 |
-| Mix: TrashNet 0% | realwaste | glass → plastic | 22 | 0.1160 |
-| Mix: TrashNet 0% | realwaste | cardboard → paper | 21 | 0.1010 |
-| Mix: TrashNet 0% | trashnet | paper → cardboard | 168 | 0.6290 |
-| Mix: TrashNet 0% | trashnet | plastic → cardboard | 106 | 0.4840 |
-| Mix: TrashNet 0% | trashnet | glass → cardboard | 86 | 0.3820 |
-| Mix: TrashNet 25% | realwaste | cardboard → paper | 23 | 0.1110 |
-| Mix: TrashNet 25% | realwaste | metal → plastic | 23 | 0.0650 |
-| Mix: TrashNet 25% | realwaste | paper → cardboard | 14 | 0.0620 |
-| Mix: TrashNet 25% | trashnet | metal → glass | 36 | 0.1940 |
-| Mix: TrashNet 25% | trashnet | plastic → glass | 27 | 0.1230 |
-| Mix: TrashNet 25% | trashnet | cardboard → paper | 23 | 0.1260 |
-| Mix: TrashNet 50% | realwaste | metal → plastic | 25 | 0.0710 |
-| Mix: TrashNet 50% | realwaste | cardboard → paper | 24 | 0.1160 |
-| Mix: TrashNet 50% | realwaste | plastic → metal | 22 | 0.0530 |
-| Mix: TrashNet 50% | trashnet | glass → plastic | 25 | 0.1110 |
-| Mix: TrashNet 50% | trashnet | metal → glass | 23 | 0.1240 |
-| Mix: TrashNet 50% | trashnet | plastic → glass | 20 | 0.0910 |
-| Mix: TrashNet 75% | realwaste | cardboard → paper | 28 | 0.1350 |
-| Mix: TrashNet 75% | realwaste | metal → plastic | 22 | 0.0620 |
-| Mix: TrashNet 75% | realwaste | plastic → metal | 17 | 0.0410 |
-| Mix: TrashNet 75% | trashnet | cardboard → paper | 22 | 0.1200 |
-| Mix: TrashNet 75% | trashnet | glass → plastic | 21 | 0.0930 |
-| Mix: TrashNet 75% | trashnet | metal → glass | 21 | 0.1130 |
+| Mix: TrashNet 0% | realwaste | plastic → metal | 81 | 0.1170 |
+| Mix: TrashNet 0% | realwaste | glass → plastic | 50 | 0.1590 |
+| Mix: TrashNet 0% | realwaste | metal → plastic | 41 | 0.0690 |
+| Mix: TrashNet 0% | trashnet | paper → cardboard | 270 | 0.6070 |
+| Mix: TrashNet 0% | trashnet | plastic → cardboard | 160 | 0.4380 |
+| Mix: TrashNet 0% | trashnet | glass → cardboard | 122 | 0.3250 |
+| Mix: TrashNet 25% | realwaste | metal → plastic | 43 | 0.0730 |
+| Mix: TrashNet 25% | realwaste | cardboard → paper | 35 | 0.1010 |
+| Mix: TrashNet 25% | realwaste | paper → cardboard | 22 | 0.0590 |
+| Mix: TrashNet 25% | trashnet | metal → glass | 58 | 0.1870 |
+| Mix: TrashNet 25% | trashnet | glass → plastic | 47 | 0.1250 |
+| Mix: TrashNet 25% | trashnet | plastic → glass | 43 | 0.1180 |
+| Mix: TrashNet 50% | realwaste | cardboard → paper | 40 | 0.1160 |
+| Mix: TrashNet 50% | realwaste | plastic → metal | 39 | 0.0570 |
+| Mix: TrashNet 50% | realwaste | metal → plastic | 38 | 0.0640 |
+| Mix: TrashNet 50% | trashnet | metal → glass | 38 | 0.1230 |
+| Mix: TrashNet 50% | trashnet | glass → plastic | 35 | 0.0930 |
+| Mix: TrashNet 50% | trashnet | plastic → glass | 35 | 0.0960 |
+| Mix: TrashNet 75% | realwaste | cardboard → paper | 48 | 0.1390 |
+| Mix: TrashNet 75% | realwaste | metal → plastic | 38 | 0.0640 |
+| Mix: TrashNet 75% | realwaste | plastic → metal | 29 | 0.0420 |
+| Mix: TrashNet 75% | trashnet | cardboard → paper | 33 | 0.1080 |
+| Mix: TrashNet 75% | trashnet | metal → glass | 33 | 0.1060 |
+| Mix: TrashNet 75% | trashnet | glass → plastic | 30 | 0.0800 |
 
 ## Sụp đổ dự đoán (domain shift)
 
@@ -165,14 +166,14 @@ Tỉ lệ nhãn dự đoán nhiều nhất trên test; tỉ lệ cao cho thấy 
 | TrashNet → RealWaste | realwaste | paper | 0.3290 |
 | Pooled (TrashNet 100%) | realwaste | plastic | 0.2960 |
 | Pooled (TrashNet 100%) | trashnet | paper | 0.2590 |
-| Mix: TrashNet 0% | realwaste | plastic | 0.2880 |
-| Mix: TrashNet 0% | trashnet | cardboard | 0.5270 |
-| Mix: TrashNet 25% | realwaste | plastic | 0.2980 |
-| Mix: TrashNet 25% | trashnet | paper | 0.2740 |
-| Mix: TrashNet 50% | realwaste | plastic | 0.2990 |
-| Mix: TrashNet 50% | trashnet | paper | 0.2720 |
-| Mix: TrashNet 75% | realwaste | plastic | 0.3030 |
-| Mix: TrashNet 75% | trashnet | paper | 0.2750 |
+| Mix: TrashNet 0% | realwaste | plastic | 0.3000 |
+| Mix: TrashNet 0% | trashnet | cardboard | 0.4890 |
+| Mix: TrashNet 25% | realwaste | plastic | 0.3050 |
+| Mix: TrashNet 25% | trashnet | paper | 0.2730 |
+| Mix: TrashNet 50% | realwaste | plastic | 0.2980 |
+| Mix: TrashNet 50% | trashnet | paper | 0.2700 |
+| Mix: TrashNet 75% | realwaste | plastic | 0.3040 |
+| Mix: TrashNet 75% | trashnet | paper | 0.2740 |
 
 ## Hình
 

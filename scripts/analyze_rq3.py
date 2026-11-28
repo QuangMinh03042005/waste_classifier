@@ -765,19 +765,31 @@ def dose_verdict(dose: pd.DataFrame) -> str:
     try:
         gain = float(trashnet.loc[25, "macro_f1_mean"] - trashnet.loc[0, "macro_f1_mean"])
         at50 = float(trashnet.loc[50, "macro_f1_mean"])
-        drop = float(realwaste.loc[0, "macro_f1_mean"] - realwaste.loc[50, "macro_f1_mean"])
+        change_rw = float(realwaste.loc[50, "macro_f1_mean"] - realwaste.loc[0, "macro_f1_mean"])
     except KeyError:
         return "_Chưa đủ dữ liệu để kết luận._"
 
-    met = gain >= 0.05 and at50 >= 0.80 and drop <= 0.03
-    return "\n".join(
-        [
-            f"- Tăng 0% → 25%: **{gain:+.4f}** Macro-F1 trên TrashNet (tiêu chí ≥ +0.05).",
-            f"- Mức 50%: **{at50:.4f}** trên TrashNet (tiêu chí ≥ 0.80).",
-            f"- RealWaste giảm khi lên 50%: **{drop:+.4f}** (tiêu chí ≤ 0.03).",
-            f"- Tiêu chí plan: **{'đạt' if met else 'chưa đạt'}**.",
-        ]
-    )
+    met = gain >= 0.05 and at50 >= 0.80 and change_rw >= -0.03
+    lines = [
+        f"- Tăng 0% → 25%: **{gain:+.4f}** Macro-F1 trên TrashNet (tiêu chí ≥ +0.05).",
+        f"- Mức 50%: **{at50:.4f}** trên TrashNet (tiêu chí ≥ 0.80).",
+        f"- RealWaste thay đổi khi lên 50%: **{change_rw:+.4f}** "
+        "(tiêu chí: không giảm quá 0.03).",
+        f"- Tiêu chí plan: **{'đạt' if met else 'chưa đạt'}**.",
+    ]
+    if {50, 75}.issubset(set(trashnet.index)):
+        diff = float(trashnet.loc[75, "macro_f1_mean"] - trashnet.loc[50, "macro_f1_mean"])
+        se = math.sqrt(
+            (trashnet.loc[50, "macro_f1_std"] ** 2) / trashnet.loc[50, "n_seeds"]
+            + (trashnet.loc[75, "macro_f1_std"] ** 2) / trashnet.loc[75, "n_seeds"]
+        )
+        ci_diff = 2.776 * se
+        verdict = "không kết luận được" if abs(diff) < ci_diff else "khác biệt"
+        lines.append(
+            f"- So 50% với 75%: chênh **{diff:+.4f}**, CI95 của hiệu số ±{ci_diff:.4f} "
+            f"⇒ **{verdict}**."
+        )
+    return "\n".join(lines)
 
 
 def build_markdown(

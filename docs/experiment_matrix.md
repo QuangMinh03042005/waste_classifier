@@ -1,6 +1,6 @@
 # Ma trận thí nghiệm
 
-- Tạo lúc: `2026-11-28T12:41:55.385927+00:00`
+- Tạo lúc: `2026-11-28T15:56:41.279883+00:00`
 - Plan core: 5
 - Experiment core: 17
 - Plan pilot/selection: 8
@@ -94,10 +94,10 @@
 
 | Experiment | Loại | Thay đổi | Giữ cố định | Metric | Tiêu chí kết luận | Seeds | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| rq3_e50_mix_tn00 | baseline | - | - | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024 | active |
-| rq3_e50_mix_tn25 | variant | Thêm 25% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024 | active |
-| rq3_e50_mix_tn50 | variant | Thêm 50% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024 | active |
-| rq3_e50_mix_tn75 | variant | Thêm 75% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024 | active |
+| rq3_e50_mix_tn00 | baseline | - | - | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024, 7, 3407 | active |
+| rq3_e50_mix_tn25 | variant | Thêm 25% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024, 7, 3407 | active |
+| rq3_e50_mix_tn50 | variant | Thêm 50% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024, 7, 3407 | active |
+| rq3_e50_mix_tn75 | variant | Thêm 75% số group TrashNet train vào train (RealWaste vẫn 100%). | split v1 cho val/test: RealWaste 466+463, TrashNet 360+360; MobileNetV3_small pretrained ImageNet, không augmentation, không class weighting; AdamW, lr 1e-3, weight decay 1e-4, cosine, batch 64, tối đa 50 epoch, patience 7; seed 42, 123, 2024 | macro_f1 | Macro-F1 TrashNet held-out tăng >= 0.05 khi tỉ lệ TrashNet đi từ 0% lên 25%; ở mức 50% đạt >= 0.80 và Macro-F1 RealWaste giảm <= 0.03 so với mức 0%. | 42, 123, 2024, 7, 3407 | active |
 
 ## Pilot / Selection (completed)
 

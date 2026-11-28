@@ -65,7 +65,7 @@ data:
   splits_version: v1
   class_names: [cardboard, glass, metal, paper, plastic]
 
-seeds: [42, 123, 2024]
+seeds: [42, 123, 2024, 7, 3407]
 
 budget:
   max_epochs: 50
@@ -80,3 +80,7 @@ notes: >-
   Bản 50 epoch để đồng bộ ngân sách với AGENTS hiện hành. Mức 100% tương ứng
   experiment rq3_e50_train_pooled_test_each của plan rq3_cross_dataset_e50.
   Kết quả bản 30 epoch (plan rq3_source_mix) giữ lại để so sánh ngân sách.
+
+  Cập nhật 2026-11-28: bổ sung seed 7 và 3407 cho cả 4 mức mix (tổng 5 seed) để
+  đường cong dose-response dùng cùng bộ seed với mức 100%, tránh trộn 3 seed và 5 seed
+  trong cùng một hình. Không thay đổi giả thuyết, tiêu chí hay siêu tham số.

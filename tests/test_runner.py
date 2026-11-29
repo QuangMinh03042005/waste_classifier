@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import yaml
 from PIL import Image
 
+from src.training import backup as backup_module
+from src.training.backup import verify_snapshot
 from src.training.runner import run_training
 
 
@@ -50,6 +52,7 @@ def make_config(
     *,
     evaluate_test: bool = False,
     wandb: dict | None = None,
+    backup: dict | None = None,
 ) -> Path:
     config = {
         "experiment": "rq1_runner_test",
@@ -85,6 +88,8 @@ def make_config(
     }
     if wandb is not None:
         config["wandb"] = wandb
+    if backup is not None:
+        config["backup"] = backup
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config), encoding="utf-8")
     return path
@@ -123,6 +128,7 @@ def test_run_training_end_to_end(tmp_path: Path, plan_factory) -> None:
     assert run["plan"]["plan_id"] == "rq1_demo"
     assert run["model"]["name"] == "custom_cnn"
     assert "wandb" not in run
+    assert "backup" not in run
 
     history = [
         json.loads(line)
@@ -231,3 +237,97 @@ def test_wandb_failure_keeps_local_artifacts(tmp_path: Path, plan_factory, monke
     errors = [event for event in events if event.get("event") == "wandb_error"]
     assert len(errors) == 1
     assert errors[0]["stage"] == "init"
+
+
+def test_backup_enabled_creates_verified_snapshots(tmp_path: Path, plan_factory) -> None:
+    backup_root = tmp_path / "backup"
+    data, split_csv = make_data(tmp_path)
+    config_path = make_config(
+        tmp_path,
+        data,
+        split_csv,
+        backup={
+            "enabled": True,
+            "destination": str(backup_root),
+            "every_n_epochs": 1,
+        },
+    )
+    plan_path = plan_factory(
+        baseline="rq1_runner_test",
+        variants=[{"experiment": "rq1_runner_other", "change": "x", "fixed": ["y"]}],
+        seeds=[42],
+    )
+
+    result = run_training(
+        config_path=config_path,
+        plan_path=plan_path,
+        seed=42,
+        limit_batches=1,
+        experiments_root=tmp_path / "experiments",
+    )
+
+    run = json.loads((result.run_dir / "run.json").read_text(encoding="utf-8"))
+    assert run["status"] == "completed"
+    assert run["backup"]["status"] == "ok"
+    destination = Path(run["backup"]["last_snapshot"]).parent
+    snapshots = sorted(destination.iterdir())
+    # 2 epoch + 1 final
+    assert len(snapshots) == 3
+    for snapshot in snapshots:
+        assert verify_snapshot(snapshot) == []
+
+    events = [
+        json.loads(line)
+        for line in (result.run_dir / "history.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    completed = [event for event in events if event.get("event") == "backup_completed"]
+    assert len(completed) == 3
+
+
+def test_backup_failure_does_not_break_training(tmp_path: Path, plan_factory, monkeypatch) -> None:
+    def failing_copy(source, target):
+        raise OSError("drive unavailable")
+
+    monkeypatch.setattr(backup_module.shutil, "copyfile", failing_copy)
+
+    data, split_csv = make_data(tmp_path)
+    config_path = make_config(
+        tmp_path,
+        data,
+        split_csv,
+        backup={
+            "enabled": True,
+            "destination": str(tmp_path / "backup"),
+            "every_n_epochs": 1,
+        },
+    )
+    plan_path = plan_factory(
+        baseline="rq1_runner_test",
+        variants=[{"experiment": "rq1_runner_other", "change": "x", "fixed": ["y"]}],
+        seeds=[42],
+    )
+
+    result = run_training(
+        config_path=config_path,
+        plan_path=plan_path,
+        seed=42,
+        limit_batches=1,
+        experiments_root=tmp_path / "experiments",
+    )
+
+    run_dir = result.run_dir
+    assert (run_dir / "metrics.json").is_file()
+    assert (run_dir / "checkpoints" / "best.pt").is_file()
+
+    run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    assert run["status"] == "completed"
+    assert run["backup"]["status"] == "failed"
+    assert "drive unavailable" in run["backup"]["error"]
+
+    events = [
+        json.loads(line)
+        for line in (run_dir / "history.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    failed = [event for event in events if event.get("event") == "backup_failed"]
+    assert failed
+    assert all("drive unavailable" in event["error"] for event in failed)

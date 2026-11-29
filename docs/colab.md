@@ -60,7 +60,7 @@ Mọi entrypoint đọc các biến này qua `src/utils/paths.py`, không cần 
 python -m research.rqX.train --config configs/rqX/<config>.yaml --plan plans/rqX/<plan>.yaml
 ```
 
-Kết quả ghi trực tiếp vào Drive:
+Kết quả ghi trực tiếp vào Drive (cách cũ; với RQ2 nên dùng local + backup bên dưới):
 
 ```text
 /content/drive/MyDrive/waste_classifier/experiments/rqX/<exp_id>_s<seed>/
@@ -70,6 +70,26 @@ Kết quả ghi trực tiếp vào Drive:
 ├── checkpoints/
 └── logs/
 ```
+
+Khuyến nghị cho RQ2 (tránh DriveFS tạo thư mục trùng khi ghi checkpoint):
+
+```bash
+# 1) Train trên local disk của Colab
+python scripts/run_batch.py \
+  --configs configs/rq2/<config>.yaml \
+  --plan plans/rq2/augmentation_ablation.yaml \
+  --seeds 42 123 2024 \
+  --experiments-root /content/experiments_rq2
+
+# 2) Bật block backup trong config (xem docs/training.md):
+#    destination: /content/experiments_backup/rq2_safe
+```
+
+- Chỉ copy kết quả sang Drive sau khi run xong (hoặc để backup định kỳ tự copy từng
+  snapshot có checksum); không ghi `last.pt` trực tiếp vào DriveFS.
+- Không dùng cell `mv`/`rm`/đổi tên `experiments/rq2` khi training đang chạy.
+- Khôi phục sau khi Colab ngắt: `verify_snapshot()` rồi `restore_snapshot()` vào
+  `/content/experiments_rq2/rq2/<run_id>`, sau đó chạy lại với `--resume`.
 
 ## 4. Lấy kết quả về local
 

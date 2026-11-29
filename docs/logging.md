@@ -69,6 +69,24 @@ Chỉ khi config có block `wandb`, `run.json` có thêm metadata để truy xu�
   `wandb_error`.
 - Chỉ log metrics/metadata; không log dataset, ảnh hay checkpoint.
 
+### Backup checkpoint (tuỳ chọn)
+
+Khi config có block `backup`, `run.json` có thêm:
+
+```json
+"backup": {
+  "enabled": true,
+  "every_n_epochs": 1,
+  "status": "ok",
+  "destination": "/content/experiments_backup/rq2_safe",
+  "last_snapshot": ".../epoch_e0012_20261129T101500000000Z"
+}
+```
+
+Snapshot và `manifest.json` (epoch, thời điểm, file, SHA-256, status) nằm ngoài run
+dir, tại `destination/<run_id>/`. `status=failed` kèm `error`; training và artifacts
+local không thay đổi.
+
 ## `history.jsonl`
 
 Mỗi epoch ghi 2 dòng:

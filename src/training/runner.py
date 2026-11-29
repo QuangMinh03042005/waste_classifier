@@ -27,6 +27,7 @@ from src.models import (
     freeze_backbone,
     unfreeze_last_blocks,
 )
+from src.training.backup import CheckpointBackup
 from src.training.checkpoint import load_best, load_last, save_best, save_last
 from src.training.metrics import (
     classification_metrics,
@@ -445,6 +446,35 @@ def _run(
     )
     wandb_configured = "wandb" in config
     reported_wandb_errors: set[tuple[str, str]] = set()
+    backup = CheckpointBackup(
+        config.get("backup") or {},
+        run_id=logger.root.name,
+        run_dir=logger.root,
+    )
+    backup_configured = "backup" in config
+    if backup_configured:
+        logger.update(backup=backup.info())
+
+    def run_backup(epoch: int, *, reason: str) -> None:
+        """Backup run dir và ghi rõ thành công/thất bại vào history."""
+        if not backup.enabled:
+            return
+        result = backup.backup(epoch, reason=reason)
+        if result.ok:
+            logger.log_event(
+                "backup_completed",
+                epoch=epoch,
+                reason=reason,
+                snapshot=str(result.snapshot_dir),
+                files=len(result.files),
+            )
+        else:
+            logger.log_event(
+                "backup_failed",
+                epoch=epoch,
+                reason=reason,
+                error=result.error,
+            )
 
     def record_wandb_state() -> None:
         """Ghi metadata W&B vào run.json; lỗi W&B vẫn được báo rõ."""
@@ -583,6 +613,8 @@ def _run(
             patience += 1
 
         scheduler.step()
+        if backup.enabled and epoch % backup.every_n_epochs == 0:
+            run_backup(epoch, reason="epoch")
         if patience >= patience_limit:
             early_stopped = True
             logger.log_event("early_stopped", epoch=epoch, best_epoch=best_epoch)
@@ -643,6 +675,10 @@ def _run(
     )
     logger.log_event("training_finished", best_epoch=best_epoch, best_val_macro_f1=best_metric)
     record_wandb_state()
+    if backup.enabled:
+        run_backup(len(history), reason="final")
+    if backup_configured:
+        logger.update(backup=backup.info())
     return TrainingResult(
         run_dir=logger.root,
         best_val=best_val,

@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "run_id": "rq2_mobilenetv3s_noaug_s42",
+  "class_names": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic"
+  ],
+  "best_val": {
+    "epoch": 50,
+    "loss": 0.58067422383634,
+    "accuracy": 0.8910411622276029,
+    "balanced_accuracy": 0.891747642384255,
+    "macro_f1": 0.8927042269230757,
+    "per_class_f1": {
+      "cardboard": 0.9393939393939394,
+      "glass": 0.8498168498168498,
+      "metal": 0.8851540616246498,
+      "paper": 0.9135802469135802,
+      "plastic": 0.8755760368663594
+    }
+  },
+  "test": {
+    "loss": 0.453536410812619,
+    "accuracy": 0.9088699878493317,
+    "balanced_accuracy": 0.9112953636581969,
+    "precision_macro": 0.9078994704362222,
+    "recall_macro": 0.9112953636581969,
+    "macro_f1": 0.9088536726599774,
+    "per_class": {
+      "cardboard": {
+        "precision": 0.9224806201550387,
+        "recall": 0.9153846153846154,
+        "f1": 0.918918918918919,
+        "support": 130
+      },
+      "glass": {
+        "precision": 0.8639455782312925,
+        "recall": 0.9202898550724637,
+        "f1": 0.8912280701754386,
+        "support": 138
+      },
+      "metal": {
+        "precision": 0.927710843373494,
+        "recall": 0.8555555555555555,
+        "f1": 0.8901734104046243,
+        "support": 180
+      },
+      "paper": {
+        "precision": 0.9034090909090909,
+        "recall": 0.9695121951219512,
+        "f1": 0.9352941176470588,
+        "support": 164
+      },
+      "plastic": {
+        "precision": 0.9219512195121952,
+        "recall": 0.8957345971563981,
+        "f1": 0.9086538461538461,
+        "support": 211
+      }
+    },
+    "confusion_matrix": [
+      [
+        119,
+        0,
+        2,
+        8,
+        1
+      ],
+      [
+        0,
+        127,
+        4,
+        1,
+        6
+      ],
+      [
+        5,
+        8,
+        154,
+        4,
+        9
+      ],
+      [
+        4,
+        1,
+        0,
+        159,
+        0
+      ],
+      [
+        1,
+        11,
+        6,
+        4,
+        189
+      ]
+    ],
+    "n_samples": 823
+  },
+  "efficiency": {
+    "params": 1522981,
+    "train_time_sec": 1400.7579792399993,
+    "inference_time_sec": 4.150000184000419,
+    "inference_ms_per_image": 5.04252756257645,
+    "throughput_images_per_sec": 198.3132442193446
+  }
+}

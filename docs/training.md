@@ -127,6 +127,29 @@ Tổng hợp kết quả:
 python scripts/collect_results.py --rq rq2 --markdown
 ```
 
+## Weights & Biases (tuỳ chọn, mặc định tắt)
+
+Thêm block sau vào config để log epoch lên W&B; không có block này thì logger là
+no-op và RQ1 không bị ảnh hưởng:
+
+```yaml
+wandb:
+  enabled: true
+  project: waste-classifier
+  entity: null          # null = entity mặc định của tài khoản
+  mode: online          # online | offline | disabled
+  tags: [rq2, full]
+```
+
+- Cần cài `wandb` trên môi trường chạy (`pip install wandb`) và đặt `WANDB_API_KEY`
+  (hoặc dùng `mode: offline` khi không có mạng).
+- Mỗi epoch log: `train/val loss, accuracy, macro_f1`, `learning_rate`,
+  `val/{precision,recall,f1}/<class>` và confusion matrix validation.
+- Summary: best epoch, best validation Macro-F1, early stopping, test metrics cuối
+  run. Không log dataset, ảnh hay checkpoint.
+- Nếu W&B lỗi, `run.json` ghi `wandb.status=failed` + `error`, quá trình train và
+  artifacts local không thay đổi.
+
 ## Config
 
 ```yaml

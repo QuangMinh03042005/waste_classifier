@@ -50,6 +50,25 @@ experiments/<rq>/<run_id>/
 
 Trạng thái: `running`, `completed`, `failed`.
 
+### W&B (tuỳ chọn)
+
+Chỉ khi config có block `wandb`, `run.json` có thêm metadata để truy xuất:
+
+```json
+"wandb": {
+  "enabled": true,
+  "status": "finished",
+  "project": "waste-classifier",
+  "url": "https://wandb.ai/<entity>/waste-classifier/runs/<id>"
+}
+```
+
+- `status`: `disabled`, `running`, `finished`, `failed`.
+- W&B lỗi mạng/khởi tạo → `status=failed` kèm `error {stage, type, message}`;
+  run local vẫn `completed`, artifacts giữ nguyên và `history.jsonl` có event
+  `wandb_error`.
+- Chỉ log metrics/metadata; không log dataset, ảnh hay checkpoint.
+
 ## `history.jsonl`
 
 Mỗi epoch ghi 2 dòng:

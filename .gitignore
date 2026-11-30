@@ -12,6 +12,7 @@ __pycache__/
 !/data/splits/**
 /experiments/
 /dist/
+/wandb/
 
 # Checkpoint / model
 *.pt

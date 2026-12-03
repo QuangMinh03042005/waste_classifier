@@ -1,0 +1,11 @@
+run_id,model,model_raw,optimizer,lr,val_macro_f1,val_loss,best_epoch,duration_min,status,has_test,delta_vs_adamw
+rq1_opt_custom_adamw_s42,Custom CNN,custom_cnn,adamw,0.001,0.8578525873193051,0.44742422783634567,30,15.6,completed,False,0.0
+rq1_opt_custom_rmsprop_lr3e4_s42,Custom CNN,custom_cnn,rmsprop,0.0003,0.8517043456245854,0.48271881487698587,29,15.6,completed,False,-0.006148241694719725
+rq1_opt_custom_sgd_lr3e2_s42,Custom CNN,custom_cnn,sgd,0.03,0.8513411922816765,0.4669584949426443,29,15.7,completed,False,-0.006511395037628653
+rq1_opt_custom_sgd_lr1e2_s42,Custom CNN,custom_cnn,sgd,0.01,0.8488770915722992,0.4824326108356365,28,15.4,completed,False,-0.008975495747005957
+rq1_opt_custom_rmsprop_lr1e3_s42,Custom CNN,custom_cnn,rmsprop,0.001,0.8459342135376533,0.4804787973514769,29,15.6,completed,False,-0.011918373781651836
+rq1_opt_pretrained_rmsprop_lr1e3_s42,MobileNetV3_small,mobilenet_v3_small,rmsprop,0.001,0.9034369333065368,0.5343267922684297,22,14.6,completed,False,0.012268230352483811
+rq1_opt_pretrained_sgd_lr3e2_s42,MobileNetV3_small,mobilenet_v3_small,sgd,0.03,0.8965616260051676,0.4486763673602236,22,14.8,completed,False,0.0053929230511146065
+rq1_opt_pretrained_adamw_s42,MobileNetV3_small,mobilenet_v3_small,adamw,0.001,0.891168702954053,0.5140153282202473,17,13.6,completed,False,0.0
+rq1_opt_pretrained_sgd_lr1e2_s42,MobileNetV3_small,mobilenet_v3_small,sgd,0.01,0.8892138776374017,0.4127171214931525,21,14.7,completed,False,-0.001954825316651365
+rq1_opt_pretrained_rmsprop_lr3e4_s42,MobileNetV3_small,mobilenet_v3_small,rmsprop,0.0003,0.878416496447884,0.4825716757601168,29,14.9,completed,False,-0.01275220650616904

@@ -121,7 +121,7 @@ def _index_markdown(
         "",
         "1. `docs/RQ3/rq3_results.md` – bảng số liệu chính (mean ± std, CI95, mix-ratio).",
         "2. `docs/RQ3/rq3_discussion.md` – thảo luận, giới hạn, kết luận.",
-        "3. `docs/RQ3/rq3_tracking.xlsx` – tracking 21 run (4 sheet).",
+        f"3. `docs/RQ3/rq3_tracking.xlsx` - tracking {len(rows)} run (4 sheet).",
         "4. `docs/notebooks/rq3/analyze_rq3.pdf` – notebook đã chạy.",
         "5. `docs/RQ3/rq3_runbook.md` – cách chạy lại.",
         "",

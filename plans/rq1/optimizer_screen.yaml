@@ -1,0 +1,98 @@
+schema_version: '1.0'
+plan_id: rq1_optimizer_screen
+rq: rq1
+title: Screening optimizer cho RQ1 (validation-only)
+author: Đinh Quang Minh
+created_at: '2026-12-03'
+status: active
+question: Kết luận RQ1 có phụ thuộc vào optimizer không?
+hypothesis: Chênh lệch validation giữa AdamW, SGD và RMSprop nhỏ hơn 0.01.
+expected_result: AdamW tương đương các optimizer khác; kết luận RQ1 không đổi.
+failure_plan: Nếu optimizer khác tốt hơn >0.02, ghi nhận và cân nhắc protocol mới;
+  không dùng test.
+baseline:
+  experiment: rq1_opt_custom_adamw
+  description: Custom CNN, AdamW lr 1e-3, 30 epoch, validation-only.
+variants:
+- experiment: rq1_opt_custom_sgd_lr1e2
+  change: 'custom: optimizer=sgd, lr=0.01, {''momentum'': 0.9}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_custom_sgd_lr3e2
+  change: 'custom: optimizer=sgd, lr=0.03, {''momentum'': 0.9}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_custom_rmsprop_lr3e4
+  change: 'custom: optimizer=rmsprop, lr=0.0003, {''alpha'': 0.99}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_custom_rmsprop_lr1e3
+  change: 'custom: optimizer=rmsprop, lr=0.001, {''alpha'': 0.99}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_pretrained_adamw
+  change: 'pretrained: optimizer=adamw, lr=0.001'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_pretrained_sgd_lr1e2
+  change: 'pretrained: optimizer=sgd, lr=0.01, {''momentum'': 0.9}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_pretrained_sgd_lr3e2
+  change: 'pretrained: optimizer=sgd, lr=0.03, {''momentum'': 0.9}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_pretrained_rmsprop_lr3e4
+  change: 'pretrained: optimizer=rmsprop, lr=0.0003, {''alpha'': 0.99}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+- experiment: rq1_opt_pretrained_rmsprop_lr1e3
+  change: 'pretrained: optimizer=rmsprop, lr=0.001, {''alpha'': 0.99}'
+  fixed:
+  - split v1, 224x224, không augmentation/class weighting
+  - 30 epoch, batch 64, cosine, patience 10, seed 42
+  - 'evaluate_test: false; chỉ validation'
+comparison:
+  metric: val_macro_f1
+  secondary:
+  - val_loss
+  - best_epoch
+  - train_val_gap
+  - duration_sec
+  test_policy: Không đánh giá test; chỉ dùng validation.
+  success_criterion: Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW.
+data:
+  train_datasets:
+  - realwaste
+  - trashnet
+  test_dataset: không sử dụng
+  splits_version: v1
+  class_names:
+  - cardboard
+  - glass
+  - metal
+  - paper
+  - plastic
+seeds:
+- 42
+budget:
+  max_epochs: 30
+  batch_size: 64
+  estimated_minutes_per_run: 15
+notes: Screening optimizer, không dùng cho bảng final. Test không được đánh giá.

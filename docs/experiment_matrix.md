@@ -1,12 +1,38 @@
 # Ma trận thí nghiệm
 
-- Tạo lúc: `2026-11-28T15:56:41.279883+00:00`
-- Plan core: 5
-- Experiment core: 17
+- Tạo lúc: `2026-12-03T11:02:09.691212+00:00`
+- Plan core: 6
+- Experiment core: 27
 - Plan pilot/selection: 8
 - Experiment pilot/selection: 31
 
 ## Ma trận core
+
+### RQ1 – Model Architecture
+
+### `rq1_optimizer_screen` - Screening optimizer cho RQ1 (validation-only)
+
+- **Câu hỏi:** Kết luận RQ1 có phụ thuộc vào optimizer không?
+- **Giả thuyết:** Chênh lệch validation giữa AdamW, SGD và RMSprop nhỏ hơn 0.01.
+- **Kết quả kỳ vọng:** AdamW tương đương các optimizer khác; kết luận RQ1 không đổi.
+- **Nếu giả thuyết sai:** Nếu optimizer khác tốt hơn >0.02, ghi nhận và cân nhắc protocol mới; không dùng test.
+- **Metric:** val_macro_f1
+- **Test policy:** Không đánh giá test; chỉ dùng validation.
+- **Dữ liệu:** train = realwaste, trashnet; split = `v1`; lớp = cardboard, glass, metal, paper, plastic
+- **File plan:** `plans/rq1/optimizer_screen.yaml`
+
+| Experiment | Loại | Thay đổi | Giữ cố định | Metric | Tiêu chí kết luận | Seeds | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| rq1_opt_custom_adamw | baseline | - | - | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_custom_sgd_lr1e2 | variant | custom: optimizer=sgd, lr=0.01, {'momentum': 0.9} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_custom_sgd_lr3e2 | variant | custom: optimizer=sgd, lr=0.03, {'momentum': 0.9} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_custom_rmsprop_lr3e4 | variant | custom: optimizer=rmsprop, lr=0.0003, {'alpha': 0.99} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_custom_rmsprop_lr1e3 | variant | custom: optimizer=rmsprop, lr=0.001, {'alpha': 0.99} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_pretrained_adamw | variant | pretrained: optimizer=adamw, lr=0.001 | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_pretrained_sgd_lr1e2 | variant | pretrained: optimizer=sgd, lr=0.01, {'momentum': 0.9} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_pretrained_sgd_lr3e2 | variant | pretrained: optimizer=sgd, lr=0.03, {'momentum': 0.9} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_pretrained_rmsprop_lr3e4 | variant | pretrained: optimizer=rmsprop, lr=0.0003, {'alpha': 0.99} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
+| rq1_opt_pretrained_rmsprop_lr1e3 | variant | pretrained: optimizer=rmsprop, lr=0.001, {'alpha': 0.99} | split v1, 224x224, không augmentation/class weighting; 30 epoch, batch 64, cosine, patience 10, seed 42; evaluate_test: false; chỉ validation | val_macro_f1 | Chênh val Macro-F1 <0.01 giữa optimizer tốt nhất và AdamW. | 42 | active |
 
 ### RQ2 – Data Augmentation & Class Weighting
 

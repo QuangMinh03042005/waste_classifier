@@ -34,6 +34,7 @@ from src.training.metrics import (
     write_predictions,
 )
 from src.training.run import start_run
+from src.training.wandb_logger import WandbLogger
 from src.utils import env as env_utils
 from src.utils.config import load_config
 from src.utils.paths import data_root as default_data_root
@@ -104,6 +105,10 @@ def _make_optimizer(
     lr: float,
     weight_decay: float,
     backbone_lr_scale: float = 0.1,
+    *,
+    optimizer: str = "adamw",
+    momentum: float = 0.9,
+    alpha: float = 0.99,
 ) -> torch.optim.Optimizer:
     groups = build_param_groups(
         model,
@@ -113,7 +118,14 @@ def _make_optimizer(
     )
     if not groups:
         raise RuntimeError("Model không có tham số trainable.")
-    return torch.optim.AdamW(groups)
+    name = optimizer.lower()
+    if name == "adamw":
+        return torch.optim.AdamW(groups)
+    if name == "sgd":
+        return torch.optim.SGD(groups, momentum=float(momentum))
+    if name == "rmsprop":
+        return torch.optim.RMSprop(groups, alpha=float(alpha))
+    raise ValueError(f"Optimizer không hỗ trợ: {optimizer}")
 
 
 def _make_scheduler(
@@ -298,6 +310,9 @@ def _run(
     epochs = int(train_cfg["epochs"])
     lr = float(train_cfg.get("lr", 1e-3))
     weight_decay = float(train_cfg.get("weight_decay", 1e-4))
+    optimizer_name = str(train_cfg.get("optimizer", "adamw"))
+    momentum = float(train_cfg.get("momentum", 0.9))
+    rmsprop_alpha = float(train_cfg.get("alpha", 0.99))
     backbone_lr_scale = float(train_cfg.get("backbone_lr_scale", 0.1))
     warmup_epochs = int(train_cfg.get("warmup_epochs", 0))
     patience_limit = int(train_cfg.get("early_stopping_patience", 7))
@@ -405,7 +420,15 @@ def _run(
     else:
         criterion = nn.CrossEntropyLoss()
 
-    optimizer = _make_optimizer(model, lr, weight_decay, backbone_lr_scale)
+    optimizer = _make_optimizer(
+        model,
+        lr,
+        weight_decay,
+        backbone_lr_scale,
+        optimizer=optimizer_name,
+        momentum=momentum,
+        alpha=rmsprop_alpha,
+    )
     scheduler = _make_scheduler(optimizer, epochs, lr, warmup_epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
@@ -432,6 +455,11 @@ def _run(
         best_epoch = meta.epoch
 
     git_commit = env_utils.git_info()["commit"]
+    wandb_logger = WandbLogger(
+        config.get("wandb") or {},
+        run_id=logger.root.name,
+        run_config=config,
+    )
     logger.log_event(
         "training_started",
         epochs=epochs,
@@ -453,7 +481,15 @@ def _run(
             and hasattr(model, "features")
         ):
             unfreeze_last_blocks(model, unfreeze_blocks)
-            optimizer = _make_optimizer(model, lr, weight_decay, backbone_lr_scale)
+            optimizer = _make_optimizer(
+        model,
+        lr,
+        weight_decay,
+        backbone_lr_scale,
+        optimizer=optimizer_name,
+        momentum=momentum,
+        alpha=rmsprop_alpha,
+    )
             scheduler = _make_scheduler(optimizer, epochs - epoch + 1, lr, 0)
             unfrozen = True
             logger.log_event(
@@ -502,6 +538,12 @@ def _run(
             duration_sec=train_duration,
         )
         logger.log_epoch(epoch, "val", val_record, duration_sec=val_duration)
+        wandb_logger.log_epoch(
+            epoch,
+            train_metrics,
+            val_record,
+            learning_rate=float(optimizer.param_groups[0]["lr"]),
+        )
         history.append({"epoch": epoch, "train": train_metrics, "val": val_record})
 
         last_path = logger.checkpoints / "last.pt"
@@ -591,6 +633,8 @@ def _run(
         }
     )
     logger.log_event("training_finished", best_epoch=best_epoch, best_val_macro_f1=best_metric)
+    wandb_logger.log_summary(best_val, test_metrics, efficiency)
+    wandb_logger.finish()
     return TrainingResult(
         run_dir=logger.root,
         best_val=best_val,

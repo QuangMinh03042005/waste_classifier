@@ -1,5 +1,7 @@
 # Waste Classification Using CNN
 
+**Nhật kí thí nghiệm:** [Google Drive](https://drive.google.com/drive/folders/1t-lSlBqvnVXuobyxtsL07qbJlnNWJaU5)
+
 **Nghiên cứu ứng dụng Convolutional Neural Network (CNN) trong phân loại rác thải qua hình ảnh và đánh giá khả năng tổng quát hóa của mô hình.**
 
 ## 1. Giới thiệu đề tài

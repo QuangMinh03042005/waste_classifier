@@ -131,6 +131,74 @@ Tổng hợp kết quả:
 python scripts/collect_results.py --rq rq2 --markdown
 ```
 
+## Weights & Biases (tuỳ chọn, mặc định tắt)
+
+Thêm block sau vào config để log epoch lên W&B; không có block này thì logger là
+no-op và RQ1 không bị ảnh hưởng:
+
+```yaml
+wandb:
+  enabled: true
+  project: waste-classifier
+  entity: null          # null = entity mặc định của tài khoản
+  mode: online          # online | offline | disabled
+  tags: [rq2, full]
+```
+
+- Cần cài `wandb` trên môi trường chạy (`pip install wandb`) và đặt `WANDB_API_KEY`
+  (hoặc dùng `mode: offline` khi không có mạng).
+- Mỗi epoch log: `train/val loss, accuracy, macro_f1`, `learning_rate`,
+  `val/{precision,recall,f1}/<class>` và confusion matrix validation.
+- Summary: best epoch, best validation Macro-F1, early stopping, test metrics cuối
+  run. Không log dataset, ảnh hay checkpoint.
+- Nếu W&B lỗi, `run.json` ghi `wandb.status=failed` + `error`, quá trình train và
+  artifacts local không thay đổi.
+
+## Checkpoint backup an toàn (tuỳ chọn, mặc định tắt)
+
+DriveFS có thể tạo/truy cập thư mục không nhất quán khi ghi checkpoint trực tiếp lên
+Google Drive. Khuyến nghị train trên local `/content` và bật backup có kiểm tra
+checksum:
+
+```yaml
+backup:
+  enabled: true
+  destination: /content/experiments_backup/rq2_safe
+  every_n_epochs: 1
+```
+
+```bash
+python scripts/run_batch.py \
+  --configs configs/rq2/rq2_mobilenetv3s_full.yaml \
+  --plan plans/rq2/augmentation_ablation.yaml \
+  --seeds 42 \
+  --experiments-root /content/experiments_rq2
+```
+
+- Sau mỗi `every_n_epochs` và cuối run: copy `run.json`, `config.yaml`, `plan.yaml`,
+  `history.jsonl`, `metrics.json`, `predictions/test.csv`,
+  `checkpoints/{last,best}.pt` sang
+  `<destination>/<run_id>/<reason>_e<epoch>_<timestamp>/`.
+- Từng file được kiểm tra size + SHA-256 trước khi chốt; `manifest.json` ghi epoch,
+  thời điểm, danh sách file, checksum và status.
+- Copy/checksum lỗi → `status: failed`, event `backup_failed` trong `history.jsonl`;
+  training và artifacts local không bị ảnh hưởng, không có snapshot giả.
+- Không ghi đè snapshot cũ; không xóa dữ liệu cũ trên Drive.
+
+Khôi phục khi Colab ngắt kết nối:
+
+```python
+from pathlib import Path
+from src.training.backup import restore_snapshot, verify_snapshot
+
+snapshot = Path("/content/drive/.../rq2_safe/<run_id>/epoch_e0012_...")
+assert verify_snapshot(snapshot) == []
+restore_snapshot(snapshot, Path("/content/experiments_rq2/rq2/<run_id>"))
+```
+
+Sau khi restore, chạy lại đúng config/plan/seed với `--resume` để tiếp tục từ
+`checkpoints/last.pt`.
+
 ## Config
 
 ```yaml

@@ -27,6 +27,7 @@ from src.models import (
     freeze_backbone,
     unfreeze_last_blocks,
 )
+from src.training.backup import CheckpointBackup
 from src.training.checkpoint import load_best, load_last, save_best, save_last
 from src.training.metrics import (
     classification_metrics,
@@ -34,6 +35,7 @@ from src.training.metrics import (
     write_predictions,
 )
 from src.training.run import start_run
+from src.training.wandb_logger import WandbLogger
 from src.utils import env as env_utils
 from src.utils.config import load_config
 from src.utils.paths import data_root as default_data_root
@@ -432,6 +434,67 @@ def _run(
         best_epoch = meta.epoch
 
     git_commit = env_utils.git_info()["commit"]
+    wandb_logger = WandbLogger(
+        config.get("wandb") or {},
+        run_id=logger.root.name,
+        run_config=config,
+        metadata={
+            "run_id": logger.root.name,
+            "seed": seed,
+            "git_commit": git_commit,
+        },
+    )
+    wandb_configured = "wandb" in config
+    reported_wandb_errors: set[tuple[str, str]] = set()
+    backup = CheckpointBackup(
+        config.get("backup") or {},
+        run_id=logger.root.name,
+        run_dir=logger.root,
+    )
+    backup_configured = "backup" in config
+    if backup_configured:
+        logger.update(backup=backup.info())
+
+    def run_backup(epoch: int, *, reason: str) -> None:
+        """Backup run dir và ghi rõ thành công/thất bại vào history."""
+        if not backup.enabled:
+            return
+        result = backup.backup(epoch, reason=reason)
+        if result.ok:
+            logger.log_event(
+                "backup_completed",
+                epoch=epoch,
+                reason=reason,
+                snapshot=str(result.snapshot_dir),
+                files=len(result.files),
+            )
+        else:
+            logger.log_event(
+                "backup_failed",
+                epoch=epoch,
+                reason=reason,
+                error=result.error,
+            )
+
+    def record_wandb_state() -> None:
+        """Ghi metadata W&B vào run.json; lỗi W&B vẫn được báo rõ."""
+        if not wandb_configured:
+            return
+        logger.update(wandb=wandb_logger.info())
+        if wandb_logger.error:
+            signature = (
+                wandb_logger.error["stage"],
+                wandb_logger.error["message"],
+            )
+            if signature not in reported_wandb_errors:
+                reported_wandb_errors.add(signature)
+                logger.log_event(
+                    "wandb_error",
+                    stage=wandb_logger.error["stage"],
+                    message=wandb_logger.error["message"],
+                )
+
+    record_wandb_state()
     logger.log_event(
         "training_started",
         epochs=epochs,
@@ -443,6 +506,7 @@ def _run(
 
     history: list[dict[str, Any]] = []
     patience = 0
+    early_stopped = False
     unfrozen = freeze_epochs == 0
     train_started = time.monotonic()
 
@@ -502,6 +566,13 @@ def _run(
             duration_sec=train_duration,
         )
         logger.log_epoch(epoch, "val", val_record, duration_sec=val_duration)
+        wandb_logger.log_epoch(
+            epoch,
+            train_metrics,
+            val_metrics,
+            learning_rate=float(optimizer.param_groups[0]["lr"]),
+            class_names=class_names,
+        )
         history.append({"epoch": epoch, "train": train_metrics, "val": val_record})
 
         last_path = logger.checkpoints / "last.pt"
@@ -542,7 +613,10 @@ def _run(
             patience += 1
 
         scheduler.step()
+        if backup.enabled and epoch % backup.every_n_epochs == 0:
+            run_backup(epoch, reason="epoch")
         if patience >= patience_limit:
+            early_stopped = True
             logger.log_event("early_stopped", epoch=epoch, best_epoch=best_epoch)
             break
 
@@ -582,6 +656,15 @@ def _run(
         inference_time_sec=inference_time,
         n_images=len(test_dataset) if test_dataset is not None else 0,
     )
+    wandb_logger.log_summary(
+        best_val,
+        test_metrics,
+        efficiency,
+        early_stopped=early_stopped,
+        epochs_run=len(history),
+        epochs_planned=epochs,
+    )
+    wandb_logger.finish()
     logger.finish(
         {
             "class_names": list(class_names),
@@ -591,6 +674,11 @@ def _run(
         }
     )
     logger.log_event("training_finished", best_epoch=best_epoch, best_val_macro_f1=best_metric)
+    record_wandb_state()
+    if backup.enabled:
+        run_backup(len(history), reason="final")
+    if backup_configured:
+        logger.update(backup=backup.info())
     return TrainingResult(
         run_dir=logger.root,
         best_val=best_val,

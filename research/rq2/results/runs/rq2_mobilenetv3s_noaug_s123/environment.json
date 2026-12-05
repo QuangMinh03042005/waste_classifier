@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-11-30T09:31:29.733723+00:00",
+  "hostname": "DESKTOP-BBB9L4J",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.16 (main, Nov 11 2026, 00:20:04) [MSC v.1944 64 bit (AMD64)]",
+  "python_version": "3.12.16",
+  "git": {
+    "commit": "a08402bcfc9c072d87c0eb64eb7e11a86f807434",
+    "branch": "feature/rq2-ablation",
+    "dirty": null
+  },
+  "packages": {
+    "torch": "2.15.0+cu132",
+    "torchvision": "0.29.2+cu132",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "seaborn": "0.13.2",
+    "pillow": "13.0.0",
+    "pyyaml": "6.0.3",
+    "requests": "2.34.2",
+    "tqdm": "4.70.1"
+  },
+  "torch": {
+    "installed": true,
+    "version": "2.15.0+cu132",
+    "cuda_available": true,
+    "cuda_version": "13.2",
+    "cudnn_version": 92600,
+    "device_name": "NVIDIA GeForce RTX 2060",
+    "device_capability": "7.5",
+    "device_count": 1,
+    "vram_gb": 6.0
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-11-29T07:23:43.425728+00:00",
+  "hostname": "81bd1ba156cb",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "python_version": "3.13.16",
+  "git": {
+    "commit": "53bfa972e92e4d0367382fa1e161c72dbf4126bc",
+    "branch": "HEAD",
+    "dirty": null
+  },
+  "packages": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0",
+    "seaborn": "0.13.2",
+    "pillow": "11.3.0",
+    "pyyaml": "6.0.3",
+    "requests": "2.32.4",
+    "tqdm": "4.67.3"
+  },
+  "torch": {
+    "installed": true,
+    "version": "2.14.1+cu130",
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "cudnn_version": 92800,
+    "device_name": "Tesla T4",
+    "device_capability": "7.5",
+    "device_count": 1,
+    "vram_gb": 14.56
+  }
+}

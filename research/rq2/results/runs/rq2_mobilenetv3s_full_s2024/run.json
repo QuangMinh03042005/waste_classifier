@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "run_id": "rq2_mobilenetv3s_full_s2024",
+  "rq": "rq2",
+  "experiment": "rq2_mobilenetv3s_full",
+  "seed": 2024,
+  "status": "completed",
+  "started_at": "2026-12-01T03:42:32.025143+00:00",
+  "finished_at": "2026-12-01T03:56:13.289185+00:00",
+  "duration_sec": 821.453,
+  "git": {
+    "commit": "bac2de16fbea67d3e75843e8b0a042a198d2495d",
+    "branch": "feature/rq2-ablation",
+    "dirty": null
+  },
+  "config": {
+    "experiment": "rq2_mobilenetv3s_full",
+    "rq": "rq2",
+    "seed": 2024,
+    "data": {
+      "root": null,
+      "splits_version": "v1",
+      "image_size": 224,
+      "batch_size": 64,
+      "num_workers": 2,
+      "augmentation": true,
+      "class_weighting": true
+    },
+    "model": {
+      "name": "mobilenet_v3_small",
+      "num_classes": 5,
+      "pretrained": true,
+      "dropout": 0.2,
+      "freeze_epochs": 0,
+      "unfreeze_blocks": 2
+    },
+    "training": {
+      "epochs": 50,
+      "optimizer": "adamw",
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "scheduler": "cosine",
+      "early_stopping_patience": 20,
+      "monitor": "val_macro_f1",
+      "amp": true,
+      "evaluate_test": true
+    },
+    "wandb": {
+      "enabled": true,
+      "mode": "online",
+      "project": "waste-classifier-rq2",
+      "entity": "tancuong200503-saigon-university",
+      "tags": [
+        "rq2",
+        "full",
+        "seed2024"
+      ]
+    },
+    "backup": {
+      "enabled": true,
+      "destination": "D:\\waste_classifier_results\\run7\\backup\\rq2_full_s2024",
+      "every_n_epochs": 5
+    }
+  },
+  "environment": "environment.json",
+  "checkpoint": {
+    "last": {
+      "path": "checkpoints\\last.pt",
+      "epoch": 50,
+      "metric": 0.9153401347618146,
+      "bytes": 18529727
+    },
+    "best": {
+      "path": "checkpoints\\best.pt",
+      "epoch": 46,
+      "metric": 0.9184508027712518,
+      "bytes": 6214167
+    }
+  },
+  "resume": {
+    "count": 0,
+    "from_epoch": null
+  },
+  "updated_at": "2026-12-01T03:56:13.440580+00:00",
+  "plan": {
+    "plan_id": "rq2_augmentation_class_weighting",
+    "rq": "rq2",
+    "status": "active",
+    "sha256": "8a9488e39fefe714bb1cf972a55c07fec777b82f509d0b43d493356c10d14a9f",
+    "path": "plans\\rq2\\augmentation_ablation.yaml",
+    "snapshot": "plan.yaml"
+  },
+  "model": {
+    "name": "mobilenet_v3_small",
+    "pretrained": true,
+    "params": 1522981,
+    "trainable_params": 1522981,
+    "freeze_epochs": 0,
+    "unfreeze_blocks": 2
+  },
+  "dataset": {
+    "splits_version": "v1",
+    "train": 3833,
+    "val": 826,
+    "test": 823,
+    "data_root": "D:\\workspace\\waste_classifier\\data",
+    "split_csv": "D:\\workspace\\waste_classifier\\data\\splits\\v1\\split.csv"
+  },
+  "device": "cuda",
+  "backup": {
+    "enabled": true,
+    "every_n_epochs": 5,
+    "status": "ok",
+    "destination": "D:\\waste_classifier_results\\run7\\backup\\rq2_full_s2024",
+    "last_snapshot": "D:\\waste_classifier_results\\run7\\backup\\rq2_full_s2024\\rq2_mobilenetv3s_full_s2024\\final_e0050_20261201T035613291881Z"
+  },
+  "wandb": {
+    "enabled": true,
+    "status": "finished",
+    "project": "waste-classifier-rq2",
+    "url": "https://forge.coreweave.com/wandb/tancuong200503-saigon-university/waste-classifier-rq2/runs/4uey5meq"
+  },
+  "last_epoch": 50,
+  "best_epoch": 46,
+  "result": {
+    "best_val_macro_f1": 0.9184508027712518,
+    "test_macro_f1": 0.9352645896364281
+  }
+}

@@ -1,0 +1,90 @@
+\chapter{Giới thiệu}
+
+\section{Bối cảnh và động lực}
+
+Phân loại rác thải là một bước quan trọng trong quản lý chất thải và tái chế.
+Phân loại thủ công tốn thời gian, phụ thuộc vào con người và khó mở rộng khi khối
+lượng rác thải lớn. Trong khi đó, Convolutional Neural Network (CNN) có khả năng
+học đặc trưng trực tiếp từ ảnh và thực hiện phân loại tự động.
+
+Nhóm lựa chọn bài toán phân loại ảnh rác thải thành 5 lớp: cardboard, glass, metal,
+paper và plastic. Đây là các lớp có thể mapping tương đối nhất quán giữa RealWaste
+và TrashNet.
+
+\section{Vấn đề nghiên cứu}
+
+Bài toán có ba khó khăn chính:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Mất cân bằng lớp ở mức vừa phải, khiến accuracy không phản ánh đúng hiệu năng
+        của lớp thiểu số.
+  \item Khác biệt domain giữa RealWaste (nền thực tế) và TrashNet (nền đơn giản).
+  \item Đánh đổi giữa độ chính xác và chi phí tính toán khi so sánh CNN tự xây dựng
+        với MobileNetV3\_small.
+\end{itemize}
+
+Khoảng trống mà nhóm tập trung giải quyết là so sánh công bằng giữa CNN huấn luyện
+từ đầu và transfer learning, đồng thời tách ảnh hưởng của kiến trúc khỏi pretrained
+weights bằng một nhánh MobileNetV3\_small scratch.
+
+\section{Mục tiêu}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Xây dựng Custom CNN baseline cho 5 lớp.
+  \item So sánh Custom CNN, MobileNetV3\_small scratch và MobileNetV3\_small pretrained.
+  \item Đánh giá Data Augmentation và Class Weighting bằng ablation study.
+  \item Đánh giá cross-dataset evaluation và external test GD.
+  \item Phân tích lỗi, Grad-CAM và chi phí tính toán.
+  \item Xây dựng demo Streamlit nhận ảnh và trả dự đoán.
+\end{itemize}
+
+\section{Câu hỏi nghiên cứu và giả thuyết}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{1.1cm}p{4.5cm}p{4.5cm}p{3.2cm}}
+\toprule
+RQ & Câu hỏi & Giả thuyết & Metric / tiêu chí \\
+\midrule
+RQ1 & Transfer learning với MobileNetV3\_small có cải thiện Macro-F1 so với
+Custom CNN không? & MobileNetV3\_small pretrained cao hơn Custom CNN ít nhất 0.02
+và ổn định ở ít nhất 4/5 seed. & Macro-F1; mean $\pm$ std; per-class F1 \\
+RQ2 & Data Augmentation và Class Weighting ảnh hưởng thế nào? & Full model cao hơn
+mỗi ablation; class weighting tăng recall lớp thiểu số. & Macro-F1; per-class recall \\
+RQ3 & Kết hợp nhiều nguồn có cải thiện tổng quát hóa không, và cần bao nhiêu dữ liệu
+nguồn thứ hai? & Pooled cao hơn single-source ít nhất 0,02 trên cả hai nguồn; phần lớn
+lợi ích đạt được ở mức 25--50\%. & Macro-F1 cross-dataset; CI95; delta ghép cặp \\
+\bottomrule
+\end{tabular}
+\caption{Câu hỏi nghiên cứu, giả thuyết và tiêu chí đánh giá.}
+\label{tab:rq}
+\end{table}
+
+\section{Input, output và phạm vi}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Input: ảnh RGB, resize 224$\times$224, normalize ImageNet.
+  \item Output: 5 logits; dự đoán bằng argmax; demo hiển thị xác suất.
+  \item Phạm vi: 5 lớp, RealWaste + TrashNet cho train/test in-domain; GD cho
+        external validation.
+  \item Không nằm trong phạm vi: object detection, semantic segmentation,
+        multi-label classification.
+\end{itemize}
+
+\section{Đóng góp}
+
+\begin{enumerate}[leftmargin=1.2cm]
+  \item Baseline Custom CNN có kiểm soát capacity và compute.
+  \item So sánh 3 arm, tách vai trò kiến trúc và pretrained weights.
+  \item EDA, split theo group và kiểm soát leakage.
+  \item External validation trên GD.
+  \item Phân tích lỗi, Grad-CAM, params/FLOPs/latency.
+  \item Demo Streamlit.
+\end{enumerate}
+
+\section{Cấu trúc báo cáo}
+
+Chương 1 trình bày bối cảnh, mục tiêu và RQ. Chương 2 trình bày cơ sở lý thuyết.
+Chương 3 mô tả dữ liệu và phương pháp. Chương 4 trình bày thực nghiệm, kết quả và
+thảo luận. Chương 5 kết luận và hướng phát triển.

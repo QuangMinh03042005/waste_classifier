@@ -1,0 +1,37 @@
+\chapter{Ma trận thí nghiệm}
+
+\section{Core experiment}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+RQ & Experiment & Thay đổi & Seeds \\
+\midrule
+RQ1 & rq1\_customcnn\_p20 & Custom CNN, patience 20 & 42, 123, 2024, 7, 3407 \\
+RQ1 & rq1\_mobilenetv3s\_full\_p20 & MobileNet pretrained, patience 20 & 42, 123, 2024, 7, 3407 \\
+RQ1 & rq1\_mobilenetv3s\_scratch\_p20 & MobileNet scratch, patience 20 & 42, 123, 2024, 7, 3407 \\
+RQ2 & rq2\_mobilenetv3s\_full & Full augmentation + class weighting & 42, 123, 2024 \\
+RQ2 & rq2\_mobilenetv3s\_noaug & Bỏ augmentation & 42, 123, 2024 \\
+RQ2 & rq2\_mobilenetv3s\_nocw & Bỏ class weighting & 42, 123, 2024 \\
+RQ3 & rq3\_e50\_train\_realwaste\_test\_trashnet & P1 cross-dataset, 50 epoch & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_train\_trashnet\_test\_realwaste & P2 cross-dataset, 50 epoch & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_train\_pooled\_test\_each & P3 pooled, 50 epoch & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_mix\_tn00 & Mix-ratio 0\% TrashNet & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_mix\_tn25 & Mix-ratio 25\% TrashNet & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_mix\_tn50 & Mix-ratio 50\% TrashNet & 42, 123, 2024, 7, 3407 \\
+RQ3 & rq3\_e50\_mix\_tn75 & Mix-ratio 75\% TrashNet & 42, 123, 2024, 7, 3407 \\
+\bottomrule
+\end{tabular}
+\caption{13 experiment core dùng cho kết luận chính. Bản RQ3 30 epoch (21 run) chỉ dùng
+làm phụ lục so sánh ngân sách, không nằm trong bảng core.}
+\label{tab:core-matrix}
+\end{table}
+
+\section{Pilot và selection}
+
+Ngoài các experiment core, nhóm có các experiment pilot/selection/chẩn đoán dùng
+validation để chọn cấu hình và kiểm tra early stopping. Các experiment này không
+nằm trong kết luận chính. Run scratch patience 7 được giữ làm bằng chứng nhưng
+không dùng trong bảng final.

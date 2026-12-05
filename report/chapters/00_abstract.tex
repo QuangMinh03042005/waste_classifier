@@ -1,0 +1,45 @@
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Báo cáo nghiên cứu bài toán phân loại rác thải qua ảnh với 5 lớp: cardboard,
+glass, metal, paper và plastic. Nhóm sử dụng RealWaste và TrashNet để huấn luyện,
+đánh giá trên test in-domain và bổ sung external test GD.
+
+RQ1 so sánh Custom CNN, MobileNetV3\_small scratch và MobileNetV3\_small pretrained
+nhằm tách ảnh hưởng của kiến trúc và pretrained weights. Trên test in-domain,
+Custom CNN đạt Macro-F1 0,8863 $\pm$ 0,0057 và pretrained đạt 0,8945 $\pm$ 0,0081;
+chênh lệch +0,0082 và pretrained thắng 5/5 seed, nhưng vẫn dưới ngưỡng 0,02 nên
+chưa đủ ngưỡng hiệu quả thực tiễn. Pretrained chỉ dùng 0,111 GFLOPs so với 5,17
+GFLOPs của Custom CNN, tức rẻ hơn khoảng 46 lần.
+
+Trên external GD, pretrained đạt 0,5285 so với 0,3718 của Custom CNN; mức giảm
+tương ứng là 0,3660 và 0,5145. Pretrained vừa cao hơn vừa bền hơn khi đổi miền,
+dù train lâu hơn làm external giảm nhẹ so với bản patience 7.
+Sau khi đồng nhất patience 20, MobileNetV3\_small scratch đạt 0,6734 $\pm$ 0,0144,
+thấp hơn hai arm còn lại khoảng 0,21 Macro-F1. Kết quả này cho thấy pretrained
+weights là yếu tố đóng góp chính; kiến trúc MobileNet một mình không đủ trên quy mô
+dữ liệu 5.482 ảnh.
+
+Kết luận RQ1: trong miền, Custom CNN và MobileNet pretrained gần tương đương;
+pretrained là lựa chọn triển khai hợp lý hơn nhờ chi phí thấp và robustness ngoài
+miền. Hạn chế gồm 5 seed, cả ba arm đều tái sử dụng test sau khi điều chỉnh protocol,
+và GD chỉ đại diện cho một miền ngoài.
+
+RQ2 là ablation augmentation và class weighting trên MobileNetV3\_small pretrained,
+ba seed. Full đạt test Macro-F1 0,9331 $\pm$ 0,0043; bỏ augmentation còn
+0,9037 $\pm$ 0,0077; bỏ class weighting còn 0,9263 $\pm$ 0,0072. Full$-$No-Aug là
++0,0294 và cả ba seed đều vượt 0,01; Full$-$No-CW chỉ +0,0068 và không đạt ngưỡng
+0,01. Vì vậy augmentation có lợi rõ ràng trong ngân sách 50 epoch, còn class
+weighting chỉ cho tín hiệu định hướng, chưa đủ kết luận; recall glass/cardboard
+nhích lên nhưng $n=3$ và không có CI95.
+
+RQ3 đánh giá tổng quát hóa chéo nguồn trên 35 run (5 seed): mô hình huấn luyện một
+nguồn chỉ đạt 0,2971 $\pm$ 0,0432 và 0,4694 $\pm$ 0,0154 Macro-F1 khi kiểm thử nguồn
+còn lại, trong khi mô hình kết hợp hai nguồn giữ 0,8992 $\pm$ 0,0037 và
+0,8869 $\pm$ 0,0081 trên held-out của từng nguồn. Delta ghép cặp theo seed là
+$+0,4320 \pm 0,0283$ và $+0,5679 \pm 0,0383$. Chỉ thêm 25\% dữ liệu TrashNet đã đưa
+Macro-F1 trên TrashNet từ 0,4032 lên 0,8009; từ 50\% trở đi đường cong bão hòa trong
+sai số đo. Kết luận RQ3: kết hợp nguồn cải thiện rõ rệt, nhưng cơ chế là mô hình
+không còn phải chuyển miền, không phải mô hình chuyển miền tốt hơn; mô hình đơn nguồn
+vẫn yếu ngoài miền và sụp về một lớp.
+

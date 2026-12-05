@@ -1,0 +1,169 @@
+\chapter{Kết quả bổ sung}
+
+Phần này bổ sung chi tiết cho RQ1, RQ2 và RQ3.
+
+\section{RQ1 -- Correction của scratch arm}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Seed & p7 test & p7 best epoch & p20 test & p20 val & p20 best epoch \\
+\midrule
+42 & 0,6804 & 41 & 0,6804 & 0,7039 & 41 \\
+123 & 0,6792 & 31 & 0,6792 & 0,6919 & 31 \\
+2024 & 0,6082 & 11 & 0,6477 & 0,6898 & 38 \\
+7 & 0,0816 & 1 & 0,6799 & 0,6791 & 34 \\
+3407 & 0,0816 & 1 & 0,6798 & 0,7161 & 37 \\
+\bottomrule
+\end{tabular}
+\caption{So sánh scratch patience 7 và patience 20.}
+\label{tab:scratch-correction}
+\end{table}
+
+Với patience 7, seed 7 và 3407 dự đoán một lớp duy nhất trên toàn bộ test và bị
+early stopping dừng ở epoch 8. Với patience 20, cả hai thoát khỏi mức random ở
+epoch 9 và hội tụ. Seed 2024 cũng cải thiện nhờ được train lâu hơn.
+
+\section{RQ1 -- Độ nhạy của patience}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Seed & C cũ (p10) & C p20 & P cũ (p7) & P p20 \\
+\midrule
+42 & 0,8906 & 0,8872 & 0,8833 & 0,9024 \\
+123 & 0,8763 & 0,8763 & 0,8793 & 0,8835 \\
+2024 & 0,8901 & 0,8901 & 0,9089 & 0,9021 \\
+7 & 0,8880 & 0,8880 & 0,8900 & 0,8900 \\
+3407 & 0,8899 & 0,8899 & 0,8888 & 0,8944 \\
+\bottomrule
+\end{tabular}
+\caption{So sánh test Macro-F1 trước và sau khi đồng nhất patience 20.}
+\label{tab:patience-sensitivity}
+\end{table}
+
+Custom gần như không đổi; pretrained tăng ở 3/5 seed, nhờ được train lâu hơn.
+Kết quả này dùng để kiểm tra độ nhạy, không dùng để chọn giữa hai protocol.
+
+\section{RQ1 -- Tài sản phân tích}
+
+Các kết quả chi tiết của RQ1 gồm:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Feature map của Custom CNN qua từng lớp conv, pool và GAP.
+  \item Grad-CAM cho Custom CNN, MobileNet pretrained và MobileNet scratch p20.
+  \item Notebook Grad-CAM so sánh ba arm trên test in-domain và external GD.
+  \item Bảng per-seed, per-class F1 và confusion matrix của ba arm.
+  \item Kết quả external GD và so sánh chi phí tính toán.
+\end{itemize}
+
+\section{RQ1 -- Hình chi tiết theo arm}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{appendix_custom_p20.png}
+\caption{Custom CNN (p20): confusion matrix trung bình, learning curves mean $\pm$ std
+và per-class F1 mean $\pm$ std trên 5 seed.}
+\label{fig:appendix-custom}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{appendix_pretrained_p20.png}
+\caption{MobileNetV3\_small pretrained (p20): confusion matrix trung bình, learning
+curves mean $\pm$ std và per-class F1 mean $\pm$ std trên 5 seed.}
+\label{fig:appendix-pretrained}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{appendix_scratch_p20.png}
+\caption{MobileNetV3\_small scratch (p20): confusion matrix trung bình, learning
+curves mean $\pm$ std và per-class F1 mean $\pm$ std trên 5 seed.}
+\label{fig:appendix-scratch}
+\end{figure}
+
+\section{RQ2 -- Kết quả chi tiết theo cấu hình và seed}
+
+\input{tables/rq2_runlevel}
+
+Chín run RQ2 đều completed; mỗi arm có ba seed. Nhóm lưu đầy đủ metadata, cấu
+hình, lịch sử huấn luyện và dự đoán của cả chín run để tái lập. Kế hoạch thí nghiệm
+và workbook đối chiếu chỉ dùng để kiểm tra chéo, không dùng để sửa số.
+
+Không có run nào bị loại khỏi báo cáo. Run 1--2 dùng Colab T4, Run 3--9 dùng
+RTX 2060, nên duration không dùng để so sánh các arm. Hai run early-stop là Full
+seed 42 (epoch 49) và No-Aug seed 2024 (epoch 49); các run còn lại chạm ngân sách
+50 epoch.
+
+\section{RQ3 -- Độ nhạy số seed}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Arm & CI95 với 3 seed ($\pm$) & CI95 với 5 seed ($\pm$) \\
+\midrule
+RealWaste $\to$ TrashNet & 0,0671 & 0,0537 \\
+TrashNet $\to$ RealWaste & 0,0230 & 0,0191 \\
+Pooled -- RealWaste & 0,0062 & 0,0045 \\
+Pooled -- TrashNet & 0,0244 & 0,0100 \\
+\bottomrule
+\end{tabular}
+\caption{CI95 của bản 50 epoch khi tăng từ 3 lên 5 seed. Độ lệch chuẩn ước lượng của
+P1 tăng từ 0,0270 lên 0,0432 nên CI không hẹp đi một nửa như kỳ vọng.}
+\label{tab:rq3-seed-sensitivity}
+\end{table}
+
+\section{RQ3 -- So sánh ngân sách 30 và 50 epoch}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Experiment & 30 epoch & 50 epoch & $\Delta$ \\
+\midrule
+P1 RealWaste $\to$ TrashNet & 0,2894 & 0,2858 & $-0,0035$ \\
+P2 TrashNet $\to$ RealWaste & 0,4788 & 0,4770 & $-0,0019$ \\
+P3 Pooled (toàn bộ test) & 0,8983 & 0,8921 & $-0,0062$ \\
+Mix 0\% & 0,6613 & 0,6593 & $-0,0020$ \\
+Mix 25\% & 0,8535 & 0,8531 & $-0,0004$ \\
+Mix 50\% & 0,8688 & 0,8714 & $+0,0026$ \\
+Mix 75\% & 0,8795 & 0,8790 & $-0,0005$ \\
+\bottomrule
+\end{tabular}
+\caption{Macro-F1 test trên cùng 3 seed 42/123/2024; $\Delta$ = 50 epoch $-$ 30 epoch.
+Khác biệt lớn nhất 0,012 trên từng nguồn test, nằm trong CI 95\%.}
+\label{tab:rq3-budget}
+\end{table}
+
+Trong 35 run bản 50 epoch, \textbf{không run nào} chạm mốc 50: early stopping dừng ở
+epoch 9--47 (trung bình 21,5), epoch tốt nhất 2--40 (trung bình 14,5). Vì vậy ngân
+sách epoch không phải yếu tố quyết định kết quả; khác biệt so với bản 30 epoch nằm
+trong nhiễu đo.
+
+\section{RQ3 -- Learning curves cross-dataset}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{rq3_learning_curves_cross.png}
+\caption{Learning curves của P1, P2 và pooled: loss train/validation và validation
+Macro-F1 (mean $\pm$ std, 5 seed).}
+\label{fig:appendix-rq3-cross-curves}
+\end{figure}
+
+\section{RQ3 -- Tài sản phân tích}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Per-class F1 và confusion matrix của từng protocol, cộng dồn 5 seed.
+  \item Grad-CAM 8 ảnh dự đoán sai của P1 và P2 (vùng phản xạ/viền nền).
+  \item Bảng tracking 35 run kèm seed, commit, GPU, thời gian và metric từng run.
+  \item Notebook tái lập kết quả và 35 run bản 50 epoch; 21 run bản 30 epoch giữ
+        riêng cho phụ lục so sánh ngân sách.
+\end{itemize}

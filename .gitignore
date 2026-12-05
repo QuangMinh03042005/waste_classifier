@@ -27,3 +27,18 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# LaTeX build
+/report/build/
+/slides/build/
+/report_local_archive/
+*.aux
+*.log
+*.out
+*.toc
+*.xdv
+*.bbl
+*.bcf
+*.blg
+*.fls
+*.fdb_latexmk

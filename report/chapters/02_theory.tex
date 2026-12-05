@@ -1,0 +1,73 @@
+\chapter{Cơ sở lý thuyết và nghiên cứu liên quan}
+
+\section{Convolutional Neural Network}
+
+CNN trích xuất đặc trưng cục bộ bằng convolution. Kernel $3\times3$ với padding 1
+giữ kích thước không gian; MaxPool giảm độ phân giải và tăng receptive field.
+BatchNorm ổn định phân phối activation, cho phép learning rate cao hơn. ReLU tạo
+phi tuyến và giảm vanishing gradient. Global Average Pooling giảm số tham số so với
+flatten + fully connected.
+
+\section{Transfer learning và fine-tuning}
+
+Transfer learning tận dụng trọng số pretrained trên ImageNet. Có hai chế độ:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Feature extraction: đóng băng backbone, chỉ train classifier.
+  \item Fine-tuning: mở một phần hoặc toàn bộ backbone với learning rate nhỏ hơn.
+\end{itemize}
+
+Trong RQ1, MobileNetV3\_small pretrained được full fine-tune; nhánh scratch dùng cùng
+kiến trúc nhưng không pretrained để tách ảnh hưởng của kiến trúc.
+
+\section{MobileNetV3\_small}
+
+MobileNetV3\_small sử dụng depthwise separable convolution, inverted residual,
+Squeeze-and-Excitation và Hardswish/Hardsigmoid. Kiến trúc này giảm FLOPs đáng kể so
+với CNN thông thường, phù hợp với thiết bị tài nguyên hạn chế và demo.
+
+\section{Custom CNN}
+
+Custom CNN gồm bốn stage với channels 32--64--128--256 và convs/stage 1--2--2--2.
+Mỗi block dùng Conv $3\times3$ + BatchNorm + ReLU; mỗi stage kết thúc bằng MaxPool.
+Global Average Pooling và Dropout 0.3 trước classifier giúp giảm overfitting.
+Thiết kế này có số tham số tương đương MobileNetV3\_small nhưng FLOPs cao hơn nhiều.
+
+\section{Tối ưu và huấn luyện}
+
+Nhóm dùng CrossEntropyLoss, AdamW, cosine annealing, mixed precision (AMP) và early
+stopping theo validation Macro-F1. Checkpoint gồm \texttt{last} để resume và
+\texttt{best} theo validation. Seed, config và git commit được ghi lại trong mỗi run.
+
+\section{Độ đo}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Accuracy và balanced accuracy.
+  \item Precision, recall, F1 macro.
+  \item Per-class F1/recall và confusion matrix.
+  \item Params, GFLOPs, latency, throughput, VRAM.
+\end{itemize}
+
+Macro-F1 là metric chính vì dữ liệu mất cân bằng và mỗi lớp có vai trò như nhau.
+
+\section{Grad-CAM}
+
+Grad-CAM dùng gradient của lớp mục tiêu để tạo heatmap vùng ảnh ảnh hưởng đến dự đoán.
+Với Custom CNN, layer mục tiêu là stage cuối; với MobileNetV3\_small là block cuối
+của \texttt{features}. Grad-CAM được dùng để kiểm tra mô hình tập trung vào vật thể
+hay background.
+
+\section{Nghiên cứu liên quan}
+
+RealWaste được công bố như một dataset ảnh rác thải thực tế \cite{realwaste2023}.
+TrashNet là dataset phân loại rác thải phổ biến với nền ảnh đơn giản
+\cite{trashnet2016}. MobileNetV3 được đề xuất cho thiết bị tài nguyên hạn chế
+\cite{mobilenetv32019}. Các nghiên cứu trước thường báo cáo accuracy trên một nguồn
+dữ liệu; RQ3 của nhóm tập trung vào cross-dataset evaluation, mix-ratio và phân tích
+domain shift. External test GD thuộc phạm vi RQ1.
+
+\section{Kết luận chương}
+
+Cơ sở lý thuyết cho thấy transfer learning và MobileNetV3\_small có tiềm năng, nhưng
+cần đối chứng với CNN scratch và đánh giá chi phí tính toán. Ba arm của RQ1 được thiết
+kế để kiểm chứng điều này.

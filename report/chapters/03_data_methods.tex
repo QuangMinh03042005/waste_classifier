@@ -1,0 +1,328 @@
+\chapter{Dữ liệu và phương pháp}
+
+\section{Dataset}
+
+Nhóm sử dụng hai nguồn cho train/test in-domain và một nguồn cho external test.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrl}
+\toprule
+Dataset & Tổng ảnh & Ảnh dùng 5 lớp & Vai trò & License \\
+\midrule
+RealWaste & 4.752 & 3.092 & Train/val/test & CC BY 4.0 \\
+TrashNet & 2.527 & 2.390 & Train/val/test & MIT \\
+GD & 13.348 & 4.806 & External test RQ1 & MIT \\
+\bottomrule
+\end{tabular}
+\caption{Tổng quan các dataset.}
+\label{tab:datasets}
+\end{table}
+
+RealWaste là ảnh rác thải trong môi trường thực tế \cite{realwaste2023}. TrashNet là
+ảnh rác thải trên nền tương đối đơn giản \cite{trashnet2016}. GD được dùng làm
+external test cho RQ1; nhóm loại ảnh trùng với split v1 trước khi đánh giá.
+
+\section{Mapping nhãn}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Lớp chuẩn & RealWaste & TrashNet / GD \\
+\midrule
+cardboard & Cardboard & cardboard \\
+glass & Glass & glass \\
+metal & Metal & metal \\
+paper & Paper & paper \\
+plastic & Plastic & plastic \\
+\bottomrule
+\end{tabular}
+\caption{Mapping nhãn về 5 lớp chung.}
+\label{tab:mapping}
+\end{table}
+
+Các lớp bị loại gồm Food Organics, Miscellaneous Trash, Textile Trash, Vegetation
+(RealWaste); trash (TrashNet); biological, battery, trash, shoes, clothes (GD).
+Tổng 1.797 ảnh bị loại khỏi RealWaste và TrashNet.
+
+\section{Phân tích dữ liệu khám phá}
+
+\subsection{Phân bố lớp và split}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Lớp & RealWaste & TrashNet & Tổng \\
+\midrule
+cardboard & 461 & 403 & 864 \\
+glass & 420 & 501 & 921 \\
+metal & 790 & 410 & 1.200 \\
+paper & 500 & 594 & 1.094 \\
+plastic & 921 & 482 & 1.403 \\
+\midrule
+Tổng & 3.092 & 2.390 & 5.482 \\
+\bottomrule
+\end{tabular}
+\caption{Phân bố 5 lớp theo nguồn.}
+\label{tab:class-counts}
+\end{table}
+
+Imbalance ratio giữa lớp nhiều nhất và ít nhất là 1,62. Vì vậy nhóm dùng Macro-F1
+làm metric chính và kiểm tra class weighting trong RQ2.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrrr}
+\toprule
+Split & Cardboard & Glass & Metal & Paper & Plastic & Tổng \\
+\midrule
+Train & 603 & 645 & 839 & 766 & 980 & 3.833 \\
+Validation & 131 & 138 & 181 & 164 & 212 & 826 \\
+Test & 130 & 138 & 180 & 164 & 211 & 823 \\
+\bottomrule
+\end{tabular}
+\caption{Phân bố lớp theo split v1.}
+\label{tab:split}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{class_distribution.png}
+\caption{Phân bố lớp theo nguồn dữ liệu.}
+\label{fig:class-dist}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{split_distribution.png}
+\caption{Phân bố lớp theo split.}
+\label{fig:split-dist}
+\end{figure}
+
+\subsection{Ảnh mẫu và khác biệt domain}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{sample_realwaste.png}
+\caption{Ảnh mẫu RealWaste: nền thực tế, ánh sáng thay đổi.}
+\label{fig:sample-rw}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{sample_trashnet.png}
+\caption{Ảnh mẫu TrashNet: nền trắng/đơn giản hơn.}
+\label{fig:sample-tn}
+\end{figure}
+
+RealWaste có kích thước 524$\times$524, dung lượng trung bình 127,5 KB. TrashNet có
+kích thước 512$\times$384, dung lượng 16,9 KB. Sự khác biệt về aspect ratio và nền ảnh
+là lý do chính khiến cross-dataset evaluation có ý nghĩa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{image_properties.png}
+\caption{Phân bố kích thước, độ sáng và độ nét.}
+\label{fig:image-props}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{domain_shift.png}
+\caption{Khác biệt domain giữa RealWaste và TrashNet.}
+\label{fig:domain-shift}
+\end{figure}
+
+\subsection{Ảnh trùng và chất lượng}
+
+Nhóm phát hiện 33 group ảnh trùng/near-duplicate, tương ứng 35 ảnh dư. Trong đó 7 group
+(15 ảnh) có nhãn khác nhau giữa các ảnh trùng. Split v1 gom group để tránh leakage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{duplicates.png}
+\caption{Ví dụ ảnh trùng/near-duplicate theo pHash.}
+\label{fig:duplicates}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{quality_scatter.png}
+\caption{Phân bố độ sáng và độ nét của ảnh.}
+\label{fig:quality}
+\end{figure}
+
+Có 20 ảnh mờ (0,36\%), 4 ảnh quá sáng; không có ảnh hỏng, quá tối hoặc quá nhỏ.
+
+\section{Tiền xử lý}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Validation/test: resize cạnh ngắn 256, CenterCrop 224.
+  \item Train RQ1: không augmentation.
+  \item Train RQ2: RandomResizedCrop, horizontal flip, rotation, color jitter,
+        RandomErasing.
+  \item Normalize bằng mean/std ImageNet.
+\end{itemize}
+
+Việc resize ảnh TrashNet 4:3 có thể cắt khoảng 1/3 chiều ngang khi CenterCrop 224;
+đây là hạn chế cần ghi nhận.
+
+\section{Chia dữ liệu và chống leakage}
+
+Split v1 dùng tỷ lệ 70/15/15, seed 42, stratified theo cặp (dataset, class). Ảnh gần
+trùng được gom group bằng pHash; group không bị tách giữa train, validation và test.
+Test set chỉ dùng một lần cho đánh giá cuối.
+
+Với external GD, nhóm loại 2.200 ảnh trùng với split v1 và 4 ảnh trùng nội bộ, còn
+4.806 ảnh external test.
+
+\section{Kiến trúc Custom CNN}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{llrrr}
+\toprule
+Stage & Thành phần & Output & Params & MACs \\
+\midrule
+\texttt{stem} & Conv $3\times3$ 3$\to$32, BN, ReLU (không pool) & 32$\times$224$\times$224 & 928 & 43,4 M \\
+\texttt{stages.0} & Conv $3\times3$ 32$\to$32, BN, ReLU, MaxPool & 32$\times$112$\times$112 & 9.280 & 462,4 M \\
+\texttt{stages.1} & Conv $3\times3$ 32$\to$64$\to$64, BN, ReLU, MaxPool & 64$\times$56$\times$56 & 55.552 & 693,6 M \\
+\texttt{stages.2} & Conv $3\times3$ 64$\to$128$\to$128, BN, ReLU, MaxPool & 128$\times$28$\times$28 & 221.696 & 693,6 M \\
+\texttt{stages.3} & Conv $3\times3$ 128$\to$256$\to$256, BN, ReLU, MaxPool & 256$\times$14$\times$14 & 885.760 & 693,6 M \\
+Pool & AdaptiveAvgPool2d(1) & 256 & 0 & -- \\
+Head & Dropout 0.3, Linear(256$\to$5) & 5 logits & 1.285 & $<$0,01 M \\
+\bottomrule
+\end{tabular}
+\caption{Kiến trúc Custom CNN (số liệu sinh trực tiếp từ code).}
+\label{tab:custom-cnn}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{CUSTOM_CNN.png}
+\caption{Sơ đồ kiến trúc Custom CNN. Kích thước không gian giảm
+224 $\to$ 112 $\to$ 56 $\to$ 28 $\to$ 14 $\to$ 1, số kênh tăng
+32 $\to$ 64 $\to$ 128 $\to$ 256; chi tiết từng convolution, BatchNorm, ReLU
+và MaxPool xem bảng~\ref{tab:custom-cnn}.}
+\label{fig:custom-cnn-arch}
+\end{figure}
+
+Hình~\ref{fig:custom-cnn-arch} trực quan hoá bảng~\ref{tab:custom-cnn}. Mỗi
+convolution $3\times3$ dùng padding 1 và stride 1 nên giữ nguyên H$\times$W;
+chỉ MaxPool $2\times2$ giảm chiều. Stem không pool, lần giảm chiều đầu tiên
+nằm ở \texttt{stages.0}. Tên stage khớp module trong code để dùng cho Grad-CAM.
+
+Custom CNN có 1.174.501 tham số và khoảng 5,17 GFLOPs (2,59 GMAC) cho một ảnh
+224$\times$224. Bảng layer-by-layer đầy đủ và biến thể residual được trình bày trong
+tài liệu kỹ thuật của dự án. Biến thể residual có 1.218.405 tham số
+nhưng không được chọn vì không cải thiện validation đủ rõ.
+
+\section{Kiến trúc MobileNetV3\_small}
+
+MobileNetV3\_small \cite{mobilenetv32019} được thiết kế cho thiết bị có tài nguyên hạn
+chế, nên thay convolution thường bằng các thành phần tiết kiệm tính toán:
+
+\begin{itemize}
+  \item \textbf{Convolution tách chiều} (depthwise separable): một conv $3\times3$ theo
+        từng kênh, sau đó một conv $1\times1$ để trộn kênh.
+  \item \textbf{Inverted residual}: conv $1\times1$ mở rộng số kênh, conv depthwise
+        $3\times3$ hoặc $5\times5$, rồi conv $1\times1$ chiếu về số kênh ban đầu;
+        skip connection dùng khi kích thước không đổi.
+  \item \textbf{Squeeze-and-Excitation (SE)} trên một số block để tái cân bằng kênh.
+  \item \textbf{Hard-swish} và \textbf{hard-sigmoid} thay cho swish/sigmoid, rẻ hơn
+        nhưng gần tương đương về chất lượng.
+\end{itemize}
+
+Nhóm dùng implementation có sẵn trong torchvision \cite{torchvision} thay vì tự viết
+lại, nhằm bảo đảm đúng kiến trúc gốc, tương thích trọng số pretrained và tính tái lập.
+Với ảnh $224\times224\times3$, phần \texttt{features} gồm 11 block inverted residual
+nối tiếp, đưa tensor về $7\times7\times576$; sau Global Average Pooling là classifier
+gốc $576\to1024\to1000$ của ImageNet. Nhóm giữ nguyên phần features và chỉ thay
+classifier bằng Dropout 0.2 và Linear $1024\to5$ cho 5 lớp rác thải.
+
+Nhánh pretrained dùng trọng số \texttt{IMAGENET1K\_V1} \cite{imagenet2009}; nhánh
+scratch dùng đúng định nghĩa kiến trúc đó nhưng khởi tạo ngẫu nhiên, nhờ vậy hai nhánh
+chỉ khác nhau ở trọng số ban đầu. Cấu hình cuối là full fine-tune
+(\texttt{freeze\_epochs} = 0), dropout 0.2, cùng optimizer, scheduler và ngân sách
+epoch với Custom CNN. Sau khi thay classifier, mô hình có 1.522.981 tham số và
+0,111 GFLOPs cho một ảnh $224\times224$ -- khoảng 1/46 chi phí tính toán của Custom CNN
+(5,17 GFLOPs) dù số tham số tương đương.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Mô hình & Params & GFLOPs \\
+\midrule
+Custom CNN & 1.174.501 & 5,17 \\
+MobileNetV3\_small & 1.522.981 & 0,11 \\
+\bottomrule
+\end{tabular}
+\caption{So sánh quy mô mô hình.}
+\label{tab:model-size}
+\end{table}
+
+\section{Pipeline huấn luyện}
+
+Nhóm dùng CrossEntropyLoss, AdamW \cite{adamw2019}, cosine annealing, batch size 64,
+weight decay $10^{-4}$, tối đa 50 epoch và early stopping theo validation Macro-F1.
+Checkpoint gồm \texttt{last} để resume và \texttt{best} theo validation. Log ghi
+metric từng epoch, config, seed, git commit và environment.
+
+\section{Thiết kế thực nghiệm}
+
+\subsection{RQ1}
+
+Ba arm: Custom CNN, MobileNetV3\_small scratch, MobileNetV3\_small pretrained.
+Cùng split v1, 224$\times$224, không augmentation, không class weighting. Năm seed:
+42, 123, 2024, 7, 3407. Test được đánh giá một lần cho mỗi phiên bản.
+
+Early stopping trong giai đoạn debug dùng patience 7--10. Với final, cả ba arm
+dùng thống nhất patience 20 để tránh việc dừng trước khi mô hình thoát giai đoạn
+đầu. Test của cả ba arm đã được tái sử dụng sau khi điều chỉnh protocol; điều này
+được công bố trong phần hạn chế.
+
+\subsection{RQ2}
+
+Ba cấu hình: full (augmentation + class weighting), bỏ augmentation, bỏ class
+weighting. Ba seed: 42, 123, 2024.
+
+\subsection{RQ3}
+
+Ba protocol cross-dataset. P1 huấn luyện trên train/val RealWaste (2.163/466 ảnh) và
+kiểm thử toàn bộ TrashNet (2.390 ảnh); P2 đảo chiều (1.670/360 train/val TrashNet,
+test 3.092 ảnh RealWaste); P3 huấn luyện trên dữ liệu kết hợp theo split v1
+(3.833/826) và kiểm thử phần held-out của từng nguồn (463 RealWaste, 360 TrashNet).
+Mỗi protocol dùng một split riêng, sinh một lần và giữ cố định; nhóm ảnh chứa
+cả hai nguồn bị loại khỏi split cross-dataset để chống leakage.
+
+Ngoài ba protocol, nhóm chạy bốn mức mix-ratio nhằm đo quan hệ giữa lượng dữ liệu
+nguồn thứ hai và mức cải thiện: giữ 100\% train RealWaste, thêm 0, 25, 50, 75\% số
+group TrashNet train (tương ứng 2.163, 2.577, 2.995, 3.416 ảnh train), trong khi val
+và test giữ nguyên (826/823) để mọi mức được đánh giá trên cùng một tập. Split được
+sinh một lần, chọn group theo lớp để giữ phân phối lớp và tránh tách ảnh trùng.
+
+Mọi cấu hình dùng MobileNetV3\_small pretrained ImageNet, input 224$\times$224,
+không augmentation, không class weighting; AdamW với learning rate $10^{-3}$, weight
+decay $10^{-4}$, cosine annealing, batch 64, tối đa 50 epoch và early stopping
+patience 7 theo validation Macro-F1. Năm seed: 42, 123, 2024, 7, 3407. Test chỉ được
+đánh giá một lần cho mỗi run và không dùng để chọn epoch. Ngoài metric chuẩn, nhóm
+chấm lại mô hình đơn nguồn trên đúng held-out test của split v1 (chỉ lọc lại
+dự đoán đã lưu, không đánh giá lại test) để so sánh công bằng với
+pooled, đồng thời báo delta ghép cặp theo seed.
+
+\subsection{External validation}
+
+GD được đánh giá sau khi khóa mô hình RQ1, không dùng để chọn model.
+
+\section{Công cụ và tái lập}
+
+Dự án dùng Python 3.12, PyTorch, torchvision, NumPy, pandas, scikit-learn,
+matplotlib, uv, pytest, ruff và Git. Mỗi run lưu đầy đủ metadata, cấu hình,
+thông tin môi trường, lịch sử epoch, metrics, checkpoint và dự đoán.

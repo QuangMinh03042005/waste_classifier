@@ -1,0 +1,21 @@
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Arm & Seed & Val Macro-F1 & Test Macro-F1 & Test acc. & Best epoch & Epochs run \\
+\midrule
+Full & 42 & 0,9200 & 0,9359 & 0,9356 & 29 & 49 \\
+Full & 123 & 0,9267 & 0,9282 & 0,9271 & 38 & 50 \\
+Full & 2024 & 0,9185 & 0,9353 & 0,9332 & 46 & 50 \\
+No-Aug & 42 & 0,8927 & 0,9089 & 0,9089 & 50 & 50 \\
+No-Aug & 123 & 0,8978 & 0,8949 & 0,8955 & 32 & 50 \\
+No-Aug & 2024 & 0,8975 & 0,9074 & 0,9077 & 29 & 49 \\
+No-CW & 42 & 0,9266 & 0,9271 & 0,9271 & 34 & 50 \\
+No-CW & 123 & 0,9260 & 0,9187 & 0,9186 & 34 & 50 \\
+No-CW & 2024 & 0,9151 & 0,9332 & 0,9307 & 38 & 50 \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả từng run RQ2 (3 seed/arm).}
+\label{tab:rq2-runlevel}
+\end{table}

@@ -1,0 +1,707 @@
+\chapter{Thực nghiệm, kết quả và thảo luận}
+
+\section{Môi trường thực nghiệm}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+GPU & Tesla T4, 14,56 GB VRAM \\
+CUDA & 13.0 \\
+PyTorch / torchvision & 2.14.1+cu130 / 0.29.1+cu130 \\
+Python & 3.13.16 \\
+Hệ điều hành & Linux (Colab) \\
+Thời gian huấn luyện & $\approx$ 5,6 giờ GPU cho 15 run final p20 \\
+\bottomrule
+\end{tabular}
+\caption{Môi trường thực nghiệm.}
+\label{tab:environment}
+\end{table}
+
+RQ1 chạy trên Colab (Tesla T4). RQ3 chạy trên GPU local NVIDIA RTX 5070 (12 GB VRAM),
+CUDA 13.2, PyTorch 2.15.0+cu132, Python 3.12.16, 35 run trong 117,6 phút; latency đo
+được 13,6 ms/ảnh (5,2--18,8 ms) với 1,52 M tham số. Sự khác biệt môi trường được ghi
+lại trong metadata của từng run.
+
+\section{RQ1 -- Model Architecture}
+
+\subsection{Kết quả chọn cấu hình trên validation}
+
+Bước này chỉ dùng validation, không đánh giá test. Trước khi chọn kiến trúc, nhóm
+debug pipeline và các siêu tham số chính (số epoch, learning rate, batch size,
+weight decay, residual) trên Custom CNN với seed 42.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+ID & Thay đổi so với baseline & Val Macro-F1 & Best epoch \\
+\midrule
+D0 & baseline, 30 epoch & 0,8579 & 30 \\
+D1 & 50 epoch & \textbf{0,8746} & 48 \\
+D2 & LR $3\times10^{-4}$ & 0,8616 & 21 \\
+D3 & LR $3\times10^{-3}$ & 0,8413 & 30 \\
+D4 & batch 32 & 0,8590 & 29 \\
+D5 & weight decay $10^{-3}$ & 0,8622 & 28 \\
+R1 & residual stage & 0,8595 & 30 \\
+\bottomrule
+\end{tabular}
+\caption{Debug siêu tham số trên Custom CNN (validation, seed 42).}
+\label{tab:rq1-debug}
+\end{table}
+
+Kết quả chọn 50 epoch, LR $10^{-3}$, batch 64, weight decay $10^{-4}$ và không
+dùng residual. Với Custom CNN, bốn ứng viên A--D chạy seed 42; top-2 chạy thêm
+seed 123 và 2024.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+ID & Cấu hình & Val Macro-F1 & Params \\
+\midrule
+cand\_a & 24-48-96-192, dropout 0,3 & 0,8104 (1 seed) & 661.421 \\
+cand\_b & 32-64-128-256, dropout 0,3 & \textbf{0,8207 $\pm$ 0,0055} & 1.174.501 \\
+cand\_c & 32-64-128-256, dropout 0,5 & 0,8135 (1 seed) & 1.174.501 \\
+cand\_d & 48-96-192-384, dropout 0,3 & 0,8116 $\pm$ 0,0073 & 2.639.573 \\
+\bottomrule
+\end{tabular}
+\caption{Chọn cấu hình Custom CNN trên validation.}
+\label{tab:rq1-custom-selection}
+\end{table}
+
+Với MobileNetV3\_small, các ứng viên khác nhau ở mức đóng băng backbone, dropout và
+số epoch.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+ID & Cấu hình & Val Macro-F1 \\
+\midrule
+m1\_full\_ft\_50 & full fine-tune, 50 epoch & \textbf{0,8929 $\pm$ 0,0105} \\
+m4\_freeze5\_50 & freeze 5 block, 50 epoch & 0,8762 $\pm$ 0,0059 \\
+m1\_full\_ft & full fine-tune, 12 epoch & 0,8811 (1 seed) \\
+m2\_freeze3 & freeze 3 block, 12 epoch & 0,8505 (1 seed) \\
+m3\_dropout03 & dropout 0,3, 12 epoch & 0,8421 (1 seed) \\
+m4\_freeze5 & freeze 5 block, 12 epoch & 0,8577 (1 seed) \\
+\bottomrule
+\end{tabular}
+\caption{Chọn cấu hình MobileNetV3\_small trên validation.}
+\label{tab:rq1-mobilenet-selection}
+\end{table}
+
+Hai cấu hình được chọn là \texttt{cand\_b} và \texttt{m1\_full\_ft\_50}; sau đó khóa
+cấu hình và chạy 5 seed trên test.
+
+\subsection{Kết quả test}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Arm & Seed 42 & Seed 123 & Seed 2024 & Seed 7 & Seed 3407 \\
+\midrule
+C -- Custom CNN (p20) & 0,8872 & 0,8763 & 0,8901 & 0,8880 & 0,8899 \\
+P -- MobileNet pretrained (p20) & 0,9024 & 0,8835 & 0,9021 & 0,8900 & 0,8944 \\
+S -- MobileNet scratch (p20) & 0,6804 & 0,6792 & 0,6477 & 0,6799 & 0,6798 \\
+\bottomrule
+\end{tabular}
+\caption{Macro-F1 trên test theo từng seed.}
+\label{tab:rq1-seeds}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Arm & Macro-F1 mean & Std & Accuracy mean \\
+\midrule
+C -- Custom CNN (p20) & 0,8863 & 0,0057 & 0,8860 \\
+P -- MobileNet pretrained (p20) & 0,8945 & 0,0081 & 0,8955 \\
+S -- MobileNet scratch (p20) & 0,6734 & 0,0144 & 0,6722 \\
+\bottomrule
+\end{tabular}
+\caption{Tổng hợp RQ1 trên test.}
+\label{tab:rq1-summary}
+\end{table}
+
+Chênh lệch trung bình giữa pretrained và Custom là \textbf{+0,0082} và pretrained
+thắng \textbf{5/5 seed}. Tuy nhiên mức chênh vẫn dưới ngưỡng $\geq 0,02$ đã đăng ký
+trước, nên kết luận là ``chưa đủ ngưỡng hiệu quả thực tiễn'', không phải ``không có
+khác biệt''. So với bản patience 7/10, pretrained tăng 0,0044 còn Custom giảm 0,0007.
+Scratch thấp hơn hai arm khoảng 0,21 Macro-F1 và không còn collapse.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Arm & Bản cũ & p20 & Thay đổi \\
+\midrule
+Custom CNN & 0,8870 $\pm$ 0,0060 & 0,8863 $\pm$ 0,0057 & $-$0,0007 \\
+MobileNet pretrained & 0,8901 $\pm$ 0,0114 & 0,8945 $\pm$ 0,0081 & +0,0044 \\
+MobileNet scratch & 0,6734 $\pm$ 0,0144 & 0,6734 $\pm$ 0,0144 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Độ nhạy của kết quả khi đồng nhất patience 20.}
+\label{tab:rq1-patience}
+\end{table}
+
+\subsection{Per-class và confusion matrix}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Lớp & F1 Custom CNN & F1 pretrained & F1 scratch (p20) \\
+\midrule
+cardboard & 0,8873 & 0,8914 & 0,6805 \\
+glass & 0,8796 & 0,8862 & 0,6805 \\
+metal & 0,8667 & 0,8788 & 0,6231 \\
+paper & 0,9125 & 0,9104 & 0,7164 \\
+plastic & 0,8855 & 0,9057 & 0,6666 \\
+\bottomrule
+\end{tabular}
+\caption{Per-class F1 trung bình trên test.}
+\label{tab:rq1-perclass}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{per_class_f1.png}
+\caption{Per-class F1 trung bình của ba arm; thanh lỗi là độ lệch chuẩn trên 5 seed.}
+\label{fig:rq1-perclass}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{confusion_matrices.png}
+\caption{Confusion matrix của ba arm RQ1.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Learning curves}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{val_macro_f1_curves.png}
+\caption{Validation Macro-F1 theo epoch của ba arm.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{test_macro_f1.png}
+\caption{So sánh Macro-F1 trên test của ba arm.}
+\label{fig:test-f1}
+\end{figure}
+
+\subsection{Efficiency}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Arm & Params & GFLOPs & Latency CPU (ms) \\
+\midrule
+Custom CNN & 1.174.501 & 5,17 & 26--29 \\
+MobileNet pretrained & 1.522.981 & 0,11 & 9--11 \\
+MobileNet scratch (p20) & 1.522.981 & 0,11 & 9--11 \\
+\bottomrule
+\end{tabular}
+\caption{Chi phí tính toán, đo trên CPU cho một ảnh $224\times224$.}
+\label{tab:rq1-efficiency}
+\end{table}
+
+Custom CNN nặng khoảng 46 lần FLOPs so với MobileNetV3\_small. Scratch dùng cùng
+kiến trúc nên chi phí suy luận giống hệt pretrained.
+
+\subsection{Scratch arm}
+
+Scratch arm đã phải sửa hai lần. Lần đầu, backbone bị scale learning rate như
+fine-tuning khiến mô hình không hội tụ. Sau khi sửa, hai trong năm seed vẫn dự
+đoán một lớp duy nhất và dừng ở epoch 8 vì early stopping patience 7.
+
+Để kiểm tra nguyên nhân, nhóm chạy một thí nghiệm chẩn đoán chỉ trên validation với
+patience 20. Cả hai seed đều thoát khỏi mức random ở epoch 9, đạt val Macro-F1
+0,6791 và 0,7161. Điều này xác nhận patience 7 đã cắt training sát ngay trước khi
+mô hình thoát giai đoạn đầu, không phải lỗi kiến trúc.
+
+Phiên bản final dùng patience 20 cho cả ba arm; scratch đạt mean 0,6734
+$\pm$ 0,0144. Không còn seed nào collapse; seed 2024 cải thiện từ 0,6082 lên
+0,6477, seed 42 và 123 gần như không đổi. Run patience 7 được giữ làm bằng chứng
+và không đưa vào bảng final. Cả ba arm đều đã tái sử dụng test sau khi điều chỉnh
+protocol; điều này được công bố trong phần hạn chế.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{scratch_patience.png}
+\caption{Validation Macro-F1 của scratch với patience 7 và 20 trên hai seed từng
+sụp. Patience 7 dừng ở epoch 8, ngay trước khi cả hai seed thoát khỏi mức random
+ở epoch 9.}
+\label{fig:scratch-patience}
+\end{figure}
+
+\subsection{Trả lời RQ1}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Custom vs pretrained:} pretrained cao hơn +0,0082 và thắng 5/5
+        seed, nhưng vẫn dưới ngưỡng $\geq 0,02$. Kết luận là chưa đủ ngưỡng hiệu
+        quả thực tiễn, không phải không có khác biệt.
+  \item \textbf{Pretrained vs scratch:} pretrained cao hơn 0,2211 Macro-F1, gấp
+        khoảng 15 lần std của scratch. Đây là bằng chứng mạnh cho vai trò của
+        pretrained weights.
+  \item \textbf{Custom vs scratch:} Custom CNN từ đầu cao hơn MobileNet scratch
+        0,2129, dù nặng hơn 46 lần FLOPs. Kiến trúc MobileNet một mình không đủ
+        trên 5.482 ảnh; nó chỉ cạnh tranh được khi có pretrained.
+  \item \textbf{External GD:} pretrained đạt 0,5285, cao nhất và giảm ít nhất
+        (0,3660). Custom giảm 0,5145; scratch chỉ đạt 0,2834 dù drop 0,3900.
+        Pretrained p20 tăng in-domain nhưng external giảm nhẹ so với bản p7.
+  \item \textbf{Chi phí:} pretrained tương đương Custom về accuracy nhưng rẻ hơn
+        46 lần FLOPs và nhanh hơn khoảng 3 lần trên CPU.
+  \item \textbf{Kết luận:} không thể quy cải thiện cho kiến trúc; giá trị nằm ở
+        pretrained weights. Custom CNN vẫn là baseline từ đầu mạnh nhưng tốn
+        compute.
+\end{itemize}
+
+\section{RQ2 -- Data Augmentation và Class Weighting}
+
+\subsection{Thiết kế ablation}
+
+RQ2 giữ cố định MobileNetV3\_small, pretrained trên ImageNet
+\cite{mobilenetv32019,imagenet2009}, full fine-tune, dropout 0,2, input
+$224\times224$, split v1 (3.833 train / 826 validation / 823 test), batch 64, AdamW
+\cite{adamw2019} với learning rate $10^{-3}$, weight decay
+$10^{-4}$, cosine schedule, tối đa 50 epoch và early stopping patience 20 theo
+validation Macro-F1. Ba arm chỉ khác nhau ở hai biến:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Full:} augmentation + class weighting.
+  \item \textbf{No-Aug:} bỏ augmentation, giữ class weighting.
+  \item \textbf{No-CW:} giữ augmentation, bỏ class weighting.
+\end{itemize}
+
+Augmentation gồm RandomResizedCrop $224$ scale $0{,}7$--$1{,}0$, RandomHorizontalFlip
+$p=0{,}5$, RandomRotation $15^\circ$, ColorJitter 0,2 và RandomErasing $p=0{,}1$.
+Class weighting dùng $w_c=N/(K n_c)$ rồi clip $[0{,}5;3{,}0]$; trọng số thực tế trên
+train v1 là 1,271 / 1,189 / 0,914 / 1,001 / 0,782 cho cardboard / glass / metal /
+paper / plastic, nên clip không kích hoạt. Mỗi arm chạy ba seed 42, 123 và 2024; mọi
+metric test là mean $\pm$ sample std (ddof $=1$). Test chỉ được đánh giá một lần cho
+mỗi run, không dùng để chọn epoch hay biến thể.
+
+\input{tables/rq2_summary}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{rq2_test_macro_f1.png}
+\caption{Test Macro-F1 của ba arm RQ2; điểm nhỏ là từng seed, thanh lỗi là độ lệch
+chuẩn trên ba seed.}
+\label{fig:rq2-summary}
+\end{figure}
+
+Full đạt test Macro-F1 \textbf{0,9331 $\pm$ 0,0043}, No-Aug đạt
+\textbf{0,9037 $\pm$ 0,0077} và No-CW đạt \textbf{0,9263 $\pm$ 0,0072}. So với Full,
+bỏ augmentation làm giảm \textbf{0,0294} Macro-F1; bỏ class weighting làm giảm
+\textbf{0,0068}. Chênh lệch Full$-$No-Aug dương ở cả ba seed (0,0271; 0,0333; 0,0278)
+và vượt ngưỡng 0,01. Chênh lệch Full$-$No-CW cũng dương ở cả ba seed (0,0088; 0,0095;
+0,0021) nhưng \emph{không} đạt ngưỡng 0,01 của tiêu chí ban đầu; kế hoạch không
+ghi rõ split nên đây chỉ là ngưỡng áp dụng cho kết quả quan sát.
+
+\input{tables/rq2_perclass}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{rq2_per_class_recall.png}
+\caption{Test recall theo lớp của ba arm; thanh lỗi là độ lệch chuẩn trên ba seed.
+Support lần lượt là 130 / 138 / 180 / 164 / 211 ảnh cho cardboard / glass / metal /
+paper / plastic.}
+\label{fig:rq2-perclass}
+\end{figure}
+
+Ở mức từng lớp, Full cao hơn No-Aug ở cardboard, glass, metal và plastic; paper gần
+như không đổi. Khoảng cách rõ nhất là cardboard (0,9513 so với 0,8974) và glass
+(0,9396 so với 0,8986), tức augmentation có ích nhất ở các lớp có ít mẫu hoặc dễ bị
+nhầm. So với No-CW, Full nhích cao hơn ở cardboard (0,9513 so với 0,9385), glass
+(0,9396 so với 0,9155), paper (0,9675 so với 0,9654) và plastic (0,9100 so với
+0,9068), nhưng thấp hơn nhẹ ở metal (0,9056 so với 0,9093). Đây chỉ là tín hiệu định
+hướng: std theo seed của cardboard là 0,020--0,024 và chưa có CI95, nên không thể
+kết luận class weighting cải thiện recall lớp thiểu số một cách chắc chắn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{rq2_confusion.png}
+\caption{Confusion matrix test, chuẩn hóa theo hàng và trung bình qua ba seed. Hàng là
+nhãn thật, cột là nhãn dự đoán.}
+\label{fig:rq2-confusion}
+\end{figure}
+
+Confusion matrix cho thấy các nhầm lẫn chính nằm ở plastic, glass, metal và
+cardboard, paper. No-Aug tăng nhầm cardboard sang paper, glass sang metal hoặc
+plastic và metal sang glass hoặc plastic; Full và No-CW gần nhau hơn. Đây là quan
+sát mô tả, không phải kiểm định thống kê vì chỉ có ba seed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{rq2_learning_curves.png}
+\caption{Validation loss và validation Macro-F1 theo epoch (mean $\pm$ std, ba seed;
+hiển thị 49 epoch chung của cả ba arm).}
+\label{fig:rq2-curves}
+\end{figure}
+
+Learning curves cho thấy No-Aug tách khỏi hai arm còn lại: validation loss cao hơn
+rõ rệt (khoảng 0,56 so với 0,32 ở cuối training) và validation Macro-F1 thấp hơn
+(khoảng 0,89 so với 0,92). Full và No-CW gần như chồng nhau, phù hợp với việc class
+weighting chỉ tạo khác biệt nhỏ. Tuy nhiên hình chỉ có validation, không có train
+loss, nên không đủ để kết luận cơ chế overfitting; có thể nói No-Aug kém ổn định hơn
+trên validation, còn nguyên nhân cụ thể cần thêm thí nghiệm.
+
+\input{tables/rq2_deltas}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.76\textwidth]{rq2_paired_deltas.png}
+\caption{Paired delta test Macro-F1 theo cùng seed: Full trừ từng ablation. Đường đứt
+là ngưỡng 0,01 của tiêu chí ban đầu (kế hoạch không ghi rõ split); Full$-$No-Aug
+vượt ngưỡng, Full$-$No-CW thì không.}
+\label{fig:rq2-deltas}
+\end{figure}
+
+\subsection{Trả lời RQ2}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Augmentation:} bỏ augmentation làm giảm 0,0294 test Macro-F1
+        (0,9331 $\to$ 0,9037); cả ba seed đều giảm hơn 0,01. Đây là bằng chứng đủ
+        theo ngưỡng 0,01 của tiêu chí ban đầu để kết luận augmentation có lợi trong
+        ngân sách này.
+  \item \textbf{Class weighting:} bỏ class weighting làm giảm 0,0068
+        (0,9331 $\to$ 0,9263); cả ba seed đều dương nhưng \emph{không} đạt ngưỡng
+        0,01. Vì vậy chưa thể kết luận class weighting có lợi; chỉ có thể nói kết quả
+        nghiêng về hướng có lợi, đặc biệt ở recall glass/cardboard.
+  \item \textbf{Giả thuyết minority recall:} Full nhích cao hơn No-CW ở glass
+        (+0,0241) và cardboard (+0,0128), nhưng std theo seed lớn và $n=3$ không có
+        CI95. Giả thuyết \emph{chưa được xác nhận}, không được trình bày như kết luận
+        chắc chắn.
+  \item \textbf{Ngân sách:} 7/9 run chạm 50 epoch, chỉ 2 run early-stop; No-Aug seed
+        42 có best epoch 50. Kết quả vì vậy gắn với ngân sách 50 epoch, không chứng
+        minh augmentation sẽ còn tăng nếu train lâu hơn.
+  \item \textbf{Phần cứng:} Run 1--2 dùng Colab T4, Run 3--9 dùng RTX 2060; không so
+        sánh thời gian huấn luyện giữa các arm.
+\end{itemize}
+
+\section{RQ3 -- Generalization}
+
+RQ3 kiểm tra khả năng tổng quát hóa khi đổi nguồn dữ liệu. Ba protocol: P1 huấn
+luyện trên RealWaste và kiểm thử toàn bộ TrashNet; P2 đảo chiều; P3 huấn luyện trên
+dữ liệu kết hợp (pooled) và kiểm thử phần held-out của từng nguồn trong split v1.
+Ngoài ra nhóm chạy thêm bốn mức \emph{mix-ratio}: giữ 100\% train RealWaste và thêm
+0, 25, 50, 75\% số group TrashNet vào train, nhằm trả lời câu hỏi cần bao nhiêu dữ
+liệu nguồn thứ hai. Mọi cấu hình dùng MobileNetV3\_small pretrained, 5 seed
+(42, 123, 2024, 7, 3407), tối đa 50 epoch, early stopping patience 7; tổng cộng
+35 run, 117,6 phút GPU local. Test chỉ được đánh giá một lần cho mỗi run.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llcccr}
+\toprule
+ID & Train & Test & $n$ test & Macro-F1 (mean $\pm$ std) & CI95 ($\pm$) \\
+\midrule
+P1 & RealWaste & TrashNet & 2.390 & 0,2971 $\pm$ 0,0432 & 0,0537 \\
+P2 & TrashNet & RealWaste & 3.092 & 0,4694 $\pm$ 0,0154 & 0,0191 \\
+P3 & Pooled & RealWaste held-out & 463 & 0,8992 $\pm$ 0,0037 & 0,0045 \\
+P3 & Pooled & TrashNet held-out & 360 & 0,8869 $\pm$ 0,0081 & 0,0100 \\
+P3 & Pooled & Toàn bộ test v1 & 823 & 0,8945 $\pm$ 0,0059 & 0,0073 \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả RQ3 trên bản chính 50 epoch, 5 seed. CI95 tính theo phân phối $t$
+với $df = n-1$.}
+\label{tab:rq3}
+\end{table}
+
+Kết quả cho thấy domain shift rất mạnh: mô hình huấn luyện một nguồn chỉ đạt
+0,2971 và 0,4694 Macro-F1 khi kiểm thử nguồn còn lại, trong khi validation in-domain
+vẫn khoảng 0,90. Khi cả hai nguồn có mặt trong train, Macro-F1 trên held-out của từng
+nguồn là 0,8992 và 0,8869. So sánh công bằng trên cùng held-out test (lọc lại
+dự đoán đã lưu, không đánh giá lại test) cho mức tương ứng của mô hình
+đơn nguồn là 0,4672 $\pm$ 0,0252 và 0,3190 $\pm$ 0,0392.
+
+Delta ghép cặp theo seed giữa pooled và single-source là $+0,4320 \pm 0,0283$
+(CI95 $\pm 0,0352$) trên RealWaste và $+0,5679 \pm 0,0383$ (CI95 $\pm 0,0476$) trên
+TrashNet. Cả 5 seed đều dương (thấp nhất $+0,398$ và $+0,511$), tức mức cải thiện
+lớn hơn nhiều so với dao động giữa seed và vượt xa ngưỡng 0,02 đã đăng ký trước.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{cccc}
+\toprule
+TrashNet trong train & Macro-F1 RealWaste & Macro-F1 TrashNet & Số run \\
+\midrule
+0\%   & 0,8506 $\pm$ 0,0492 & 0,4032 $\pm$ 0,0474 & 5 \\
+25\%  & 0,9013 $\pm$ 0,0089 & 0,8009 $\pm$ 0,0252 & 5 \\
+50\%  & 0,8948 $\pm$ 0,0072 & 0,8485 $\pm$ 0,0108 & 5 \\
+75\%  & 0,8928 $\pm$ 0,0060 & 0,8692 $\pm$ 0,0172 & 5 \\
+100\% & 0,8992 $\pm$ 0,0037 & 0,8869 $\pm$ 0,0081 & 5 \\
+\bottomrule
+\end{tabular}
+\caption{Đường cong dose-response của mix-ratio: giữ 100\% RealWaste, tăng dần tỉ lệ
+group TrashNet trong train. Val/test giữ nguyên ở mọi mức.}
+\label{tab:rq3-mix}
+\end{table}
+
+Đường cong mix-ratio tăng nhanh ở đoạn đầu rồi bão hòa: thêm 25\% dữ liệu TrashNet
+đưa Macro-F1 trên TrashNet từ 0,4032 lên \textbf{0,8009} ($+0,3977$); mức 50\% đạt
+0,8485 và mức 100\% đạt 0,8869. Các mức tăng sau đó nhỏ dần: $+0,0476$ (25$\to$50\%),
+$+0,0207$ (50$\to$75\%) và $+0,0177$ (75$\to$100\%). Khác biệt 50\% so với 75\% có
+CI95 của hiệu số $\pm 0,0253$, lớn hơn mức chênh $0,0207$, nên không thể kết luận hai
+mức này khác nhau. Về phía RealWaste, Macro-F1 dao động 0,85--0,90 ở mọi mức; thêm
+dữ liệu nguồn khác không gây quên thảm họa. Mức 0\% có phương sai lớn nhất
+($\pm 0,0492$ và $\pm 0,0474$) vì đây là cấu hình duy nhất chỉ thấy một nguồn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{rq3_dose_response.png}
+\caption{Macro-F1 trên held-out của từng nguồn theo tỉ lệ TrashNet trong train
+(mean $\pm$ std, 5 seed). Đường cong bão hòa sau 50\%.}
+\label{fig:rq3-dose}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{rq3_learning_curves.png}
+\caption{Learning curves của bốn mức mix-ratio và mức 100\%: loss train/validation
+và validation Macro-F1 (mean $\pm$ std, 5 seed).}
+\label{fig:rq3-curves}
+\end{figure}
+
+\subsection{Cơ chế domain shift}
+
+Bảng~\ref{tab:rq3-perclass} và Hình~\ref{fig:rq3-confusion} cho thấy mô hình đơn nguồn
+không chỉ giảm điểm mà còn \emph{sụp} về một lớp. Với P1, 60,4\% ảnh TrashNet bị dự
+đoán là cardboard; ba cặp nhầm lớn nhất đều đổ về cardboard: paper$\to$cardboard
+(72,2\% số ảnh paper), plastic$\to$cardboard (59,0\%) và glass$\to$cardboard (50,9\%).
+Với P2, 32,9\% ảnh RealWaste bị dự đoán là paper, trong đó cardboard$\to$paper chiếm
+55,1\% số ảnh cardboard. Các lớp dựa nhiều vào phản xạ/ánh sáng như glass và plastic
+chịu thiệt nhất (F1 0,219 và 0,231 ở P1).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Protocol & Cardboard & Glass & Metal & Paper & Plastic \\
+\midrule
+P1 (test TrashNet) & 0,314 & 0,219 & 0,396 & 0,326 & 0,231 \\
+P2 (test RealWaste) & 0,298 & 0,349 & 0,613 & 0,559 & 0,528 \\
+Pooled (test TrashNet) & 0,910 & 0,853 & 0,857 & 0,921 & 0,894 \\
+\bottomrule
+\end{tabular}
+\caption{Per-class F1 trung bình 5 seed trên test của từng protocol.}
+\label{tab:rq3-perclass}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{rq3_confusion.png}
+\caption{Confusion matrix chuẩn hóa theo hàng cho từng protocol và nguồn test
+(cộng dồn 5 seed).}
+\label{fig:rq3-confusion}
+\end{figure}
+
+Grad-CAM trên các ảnh dự đoán sai (Hình~\ref{fig:rq3-gradcam}) cho thấy mô hình chú ý
+vào vùng bóng/phản xạ hoặc viền nền thay vì bề mặt vật liệu: một ảnh cardboard có
+băng dính bóng bị đoán glass, và một khay cardboard đặt trên nền trắng bị đoán paper
+vì mô hình bám vào đường viền nền. Đây là bằng chứng định tính cho việc mô hình đơn
+nguồn học bối cảnh của nguồn huấn luyện.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}
+  \includegraphics[width=\linewidth]{rq3_gradcam_p1.png}
+  \caption{P1: cardboard $\to$ glass}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.48\textwidth}
+  \includegraphics[width=\linewidth]{rq3_gradcam_p2.png}
+  \caption{P2: cardboard $\to$ paper}
+\end{subfigure}
+\caption{Grad-CAM trên ảnh dự đoán sai: ảnh gốc (trái) và vùng mô hình chú ý (phải).}
+\label{fig:rq3-gradcam}
+\end{figure}
+
+\subsection{Ngân sách epoch và số seed}
+
+Bản chính dùng 50 epoch để đồng bộ ngân sách toàn dự án. Tuy nhiên \textbf{0/35 run}
+chạm mốc 50 epoch: early stopping dừng ở epoch 9--47 (trung bình 21,5; epoch tốt nhất
+2--40, trung bình 14,5). Khi so với bản 30 epoch trên cùng 3 seed 42/123/2024, chênh
+lệch Macro-F1 lớn nhất trên mọi protocol/nguồn test chỉ là 0,012, nằm trong CI 95\%.
+Nghĩa là ngân sách 30 hay 50 epoch không làm đổi kết luận; early stopping mới là yếu
+tố quyết định số epoch thực tế.
+
+Về số seed, RQ3 dùng 5 seed cho mọi arm chính, đồng bộ với RQ1. Đáng chú ý là việc
+tăng từ 3 lên 5 seed \emph{không} làm CI hẹp đi một nửa như kỳ vọng, vì độ lệch chuẩn
+ước lượng của P1 tăng từ 0,0270 lên 0,0432: CI95 của P1 chỉ giảm từ $\pm 0,0671$ còn
+$\pm 0,0537$. Với P2, CI95 giảm từ $\pm 0,0230$ còn $\pm 0,0191$; pooled RealWaste
+từ $\pm 0,0062$ còn $\pm 0,0045$ và pooled TrashNet từ $\pm 0,0244$ còn $\pm 0,0100$.
+Điều này cho thấy 3 seed đã đánh giá thấp phương sai của arm cross-dataset.
+
+\subsection{Trả lời RQ3}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Có cải thiện:} pooled cao hơn single-source $+0,4320$ trên RealWaste
+        và $+0,5679$ trên TrashNet (delta ghép cặp theo seed), vượt xa ngưỡng 0,02;
+        cả 5 seed đều dương.
+  \item \textbf{Cơ chế:} cải thiện đến từ việc mô hình \emph{không còn phải chuyển
+        miền}, không phải từ khả năng chuyển miền tốt hơn. Bản thân mô hình đơn nguồn
+        vẫn rất yếu ngoài miền (0,30--0,47) và sụp về một lớp.
+  \item \textbf{Chi phí dữ liệu:} chỉ cần khoảng 25\% dữ liệu nguồn thứ hai để đưa
+        Macro-F1 trên TrashNet từ 0,4032 lên 0,8009; từ 50\% trở đi đường cong bão hòa
+        trong sai số đo.
+  \item \textbf{Bất đối xứng:} P1 (RealWaste $\to$ TrashNet) khó hơn P2
+        (TrashNet $\to$ RealWaste); kết luận không nên chỉ dựa vào một chiều.
+  \item \textbf{Chi phí tính toán:} 1,52 M tham số, 13,6 ms/ảnh trên RTX 5070
+        (5,2--18,8 ms), 117,6 phút GPU cho 35 run.
+  \item \textbf{Giới hạn:} 5 seed nhưng CI cross-dataset vẫn rộng; val trộn hai nguồn
+        ở mức mix 0\%; test giữa các arm khác bản chất; chỉ một cặp nguồn; chưa có
+        arm adaptation.
+\end{itemize}
+
+\section{External validation GD}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Arm & In-domain Macro-F1 & GD Macro-F1 & Drop \\
+\midrule
+C -- Custom CNN (p20) & 0,8863 & 0,3718 & 0,5145 \\
+P -- MobileNet pretrained (p20) & 0,8945 & 0,5285 & 0,3660 \\
+S -- MobileNet scratch (p20) & 0,6734 & 0,2834 & 0,3900 \\
+\bottomrule
+\end{tabular}
+\caption{External validation trên GD.}
+\label{tab:external}
+\end{table}
+
+Cả ba arm đều giảm mạnh khi đổi domain. Pretrained giữ mức cao nhất và giảm ít nhất
+(0,3660). Custom giảm 0,5145; scratch chỉ đạt 0,2834 dù drop 0,3900. So với bản
+patience 7, pretrained p20 tăng in-domain nhưng external giảm nhẹ (0,5409 $\to$
+0,5285), tức drop tăng từ 0,3492 lên 0,3660; pretrained vẫn là lựa chọn tốt nhất
+ngoài miền. Scratch có mức giảm nhỏ hơn Custom nhưng giá trị tuyệt đối thấp nhất,
+nên không thể coi là bền hơn.
+
+\section{Phân tích lỗi và Grad-CAM}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Arm & RealWaste & TrashNet & Tổng \\
+\midrule
+Custom CNN (p20) & 9,94\% & 13,06\% & 11,30\% \\
+MobileNet pretrained (p20) & 9,72\% & 9,72\% & 9,72\% \\
+MobileNet scratch (p20) & 31,75\% & 31,67\% & 31,71\% \\
+\bottomrule
+\end{tabular}
+\caption{Tỷ lệ lỗi trên test theo nguồn (seed 42, minh hoạ xu hướng).}
+\label{tab:error-rates}
+\end{table}
+
+Cặp nhầm lẫn phổ biến:
+
+\begin{itemize}[leftmargin=1.2cm,before=\raggedright]
+  \item Custom: metal$\to$plastic (12), glass$\to$plastic (10),
+        plastic$\to$metal (8).
+  \item Pretrained: metal$\to$plastic (12), cardboard$\to$paper (11),
+        metal$\to$glass (8).
+  \item Scratch: plastic$\to$metal (23), glass$\to$plastic (21),
+        metal$\to$plastic (21), cardboard$\to$paper (19), metal$\to$glass (19).
+\end{itemize}
+
+Scratch sai nhiều hơn khoảng 3 lần và phân tán hơn; pretrained cân bằng hai nguồn
+nhất, còn Custom sai trên TrashNet nhiều hơn RealWaste.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{gradcam_compare_test.png}
+\caption{Grad-CAM trên test in-domain cho ba arm. Mỗi hàng là một ảnh; cột đầu là
+ảnh gốc, ba cột sau là heatmap của Custom, pretrained và scratch tại lớp dự đoán.}
+\label{fig:gradcam-test}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{gradcam_compare_gd.png}
+\caption{Grad-CAM trên external GD. Đây là phân tích định tính sau đánh giá, không
+dùng để chọn model. Cả ba arm đều bị domain shift; pretrained giữ focus gần vật thể
+hơn, scratch khuếch tán mạnh ra nền.}
+\label{fig:gradcam-gd}
+\end{figure}
+
+Ở ảnh in-domain, Custom thường bám biên vật thể và một phần nền; pretrained tập
+trung hơn vào cấu trúc/vùng vật thể; scratch cho heatmap khuếch tán, nhiều vùng
+ngoài vật thể. Trên GD, cả ba đều lệch domain, nhưng pretrained vẫn giữ focus tốt
+hơn. Các quan sát này chỉ mang tính định tính, không chứng minh quan hệ nhân quả;
+chi tiết 2 ảnh/class cho cả hai nguồn nằm trong notebook Grad-CAM.
+
+\section{Thảo luận chung}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Không có bằng chứng transfer learning cải thiện $\geq 0,02$ trên dữ liệu này.
+  \item MobileNet có lợi thế lớn về FLOPs/latency.
+  \item Pretrained cao hơn scratch 0,2211, cho thấy trọng số pretrained là yếu tố
+        quyết định; kiến trúc MobileNet một mình không đủ.
+  \item Custom CNN từ đầu tốt hơn MobileNet scratch 0,2129, dù tốn compute hơn.
+  \item Cả ba arm đều giảm mạnh trên GD; domain shift là thách thức chính.
+  \item RQ2: bỏ augmentation làm giảm 0,0294 test Macro-F1 (cả ba seed $>0,01$);
+        bỏ class weighting chỉ giảm 0,0068, chưa đạt ngưỡng 0,01, nên chưa thể kết
+        luận class weighting có lợi.
+\end{itemize}
+
+\section{Demo ứng dụng}
+
+Nhóm xây dựng một demo Streamlit chạy cục bộ, nhận một ảnh tải lên và trả về dự
+đoán cho 5 lớp rác thải. Người dùng có thể chuyển giữa ba mô hình final:
+Custom CNN, MobileNetV3\_small pretrained và MobileNetV3\_small scratch.
+
+Giao diện gồm:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item ảnh gốc và ảnh sau transform 224$\times$224;
+  \item top-3 xác suất sau temperature scaling, kèm nhãn tiếng Việt;
+  \item cảnh báo khi confidence thấp hơn threshold chọn trên validation;
+  \item tab Grad-CAM cho lớp dự đoán;
+  \item tab feature map theo từng lớp conv/pool;
+  \item tab số liệu: logits, xác suất, thiết bị và thời gian suy luận.
+\end{itemize}
+
+Demo dùng checkpoint seed 42; temperature và threshold được fit trên validation,
+không dùng test. App chạy trên CPU, không cần GPU, và cache model/activation để
+chuyển tab nhanh. Đây là công cụ minh hoạ quy trình suy luận, không phải sản phẩm
+triển khai: ảnh điện thoại nằm ngoài phân phối RealWaste/TrashNet nên độ tin cậy
+thực tế có thể thấp hơn test in-domain, đặc biệt với MobileNet scratch.
+
+\section{Đe dọa tính hợp lệ}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Dataset 5.482 ảnh, tương đối nhỏ cho deep learning.
+  \item Mất cân bằng lớp và nhiễu nhãn nhỏ (7 group xung đột).
+  \item Khác biệt domain giữa RealWaste và TrashNet.
+  \item Test được đánh giá một lần cho mỗi phiên bản; 5 seed chưa đủ cho kiểm định mạnh.
+  \item Cả ba arm đều đã tái sử dụng test sau khi điều chỉnh protocol; đây là
+        deviation đã công bố.
+  \item Final dùng patience 20 cho cả ba arm; debug dùng 7--10. Ngân sách tối đa
+        50 epoch cho mọi mô hình.
+\end{itemize}

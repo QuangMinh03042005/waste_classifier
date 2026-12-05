@@ -1,0 +1,45 @@
+\chapter{Config và hyperparameter}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+Input & 224$\times$224, normalize ImageNet \\
+Optimizer & AdamW \\
+Learning rate & $10^{-3}$ \\
+Weight decay & $10^{-4}$ \\
+Batch size & 64 \\
+Scheduler & Cosine annealing \\
+Max epochs & 50 \\
+Early stopping & validation Macro-F1; final patience 20 (debug 7--10) \\
+Mixed precision & Bật khi có CUDA \\
+Checkpoint & last + best \\
+\bottomrule
+\end{tabular}
+\caption{Hyperparameter dùng chung cho RQ1.}
+\label{tab:hyperparams}
+\end{table}
+
+\section{RQ3}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Protocol & Train / Val / Test & Max epoch & Seeds \\
+\midrule
+P1 & 2.163 / 466 / 2.390 & 50 & 42, 123, 2024, 7, 3407 \\
+P2 & 1.670 / 360 / 3.092 & 50 & 42, 123, 2024, 7, 3407 \\
+P3 & 3.833 / 826 / 823 & 50 & 42, 123, 2024, 7, 3407 \\
+Mix 0--75\% & 2.163--3.416 / 826 / 823 & 50 & 42, 123, 2024, 7, 3407 \\
+\bottomrule
+\end{tabular}
+\caption{Config RQ3: MobileNetV3\_small pretrained, 224$\times$224, không augmentation,
+không class weighting, AdamW $10^{-3}$/wd $10^{-4}$/cosine, batch 64, patience 7,
+AMP bật khi có CUDA.}
+\label{tab:config-rq3}
+\end{table}

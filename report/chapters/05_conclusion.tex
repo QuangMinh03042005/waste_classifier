@@ -1,0 +1,105 @@
+\chapter{Kết luận và hướng phát triển}
+
+\section{Kết luận theo RQ}
+
+\subsection{RQ1}
+
+Pretrained MobileNetV3\_small đạt Macro-F1 0,8945 so với 0,8863 của Custom CNN,
+chênh lệch +0,0082. Pretrained thắng 5/5 seed nhưng mức chênh vẫn dưới ngưỡng
+$\geq 0,02$ đã đăng ký trước. Vì vậy kết luận là chưa đủ ngưỡng hiệu quả thực tiễn,
+không phải hai mô hình hoàn toàn tương đương.
+
+Tuy nhiên MobileNet chỉ dùng khoảng 0,11 GFLOPs so với 5,17 GFLOPs của Custom CNN.
+Nếu hiệu năng gần tương đương, MobileNet vẫn là lựa chọn hợp lý về chi phí tính toán.
+
+Sau khi đồng nhất patience 20, MobileNetV3\_small scratch đạt 0,6734 $\pm$ 0,0144,
+thấp hơn Custom CNN 0,2129 và thấp hơn pretrained 0,2211. Khoảng cách này lớn hơn
+nhiều so với std của cả ba arm. Kết quả cho thấy pretrained weights đóng góp chính;
+kiến trúc MobileNet một mình không đủ trên 5.482 ảnh, trong khi Custom CNN từ đầu
+vẫn là baseline mạnh nhưng tốn compute.
+
+\subsection{RQ2}
+
+Full đạt test Macro-F1 0,9331 $\pm$ 0,0043; No-Aug đạt 0,9037 $\pm$ 0,0077 và
+No-CW đạt 0,9263 $\pm$ 0,0072. Bỏ augmentation làm giảm 0,0294, và cả ba seed đều
+giảm hơn 0,01, nên augmentation vượt ngưỡng 0,01 của tiêu chí ban đầu. Bỏ class weighting chỉ
+giảm 0,0068; cả ba seed đều dương nhưng không đạt ngưỡng 0,01. Vì vậy chưa thể kết
+luận class weighting có lợi, dù recall glass và cardboard nhích lên.
+
+Kết quả RQ2 ủng hộ augmentation như yếu tố ổn định chính trong ngân sách 50 epoch.
+Class weighting cần thêm seed, CI95 hoặc mức mất cân bằng mạnh hơn để kiểm định.
+Bảy trong chín run chạm 50 epoch, No-Aug seed 42 có best epoch 50, nên kết quả gắn
+với ngân sách này; không so sánh thời gian huấn luyện vì Run 1--2 dùng T4 còn
+Run 3--9 dùng RTX 2060.
+
+\subsection{RQ3}
+
+Mô hình huấn luyện một nguồn chỉ đạt 0,2971 $\pm$ 0,0432 và 0,4694 $\pm$ 0,0154
+Macro-F1 khi kiểm thử nguồn còn lại, trong khi mô hình kết hợp hai nguồn giữ
+0,8992 $\pm$ 0,0037 và 0,8869 $\pm$ 0,0081 trên held-out của từng nguồn. Delta ghép
+cặp theo seed là $+0,4320 \pm 0,0283$ và $+0,5679 \pm 0,0383$; cả 5 seed đều dương
+và mức cải thiện vượt xa ngưỡng 0,02 đã đăng ký trước.
+
+Kết luận là \emph{có}, nhưng phải phát biểu đúng cơ chế: khi mô hình có dữ liệu của
+cả hai miền thì nó không còn phải chuyển miền; khả năng chuyển miền thuần túy của mô
+hình đơn nguồn vẫn rất yếu. Về ngân sách dữ liệu, chỉ cần thêm 25\% dữ liệu TrashNet
+để đưa Macro-F1 trên TrashNet từ 0,4032 lên 0,8009; mức 50\% đạt 0,8485 và từ 50\%
+trở đi đường cong bão hòa trong sai số đo.
+
+Ngân sách 50 epoch không làm đổi kết luận: 0/35 run chạm mốc 50 epoch vì early
+stopping, và chênh lệch so với bản 30 epoch trên cùng seed không quá 0,012.
+
+\subsection{External validation}
+
+Trên GD, Custom CNN đạt 0,3718, MobileNet pretrained đạt 0,5285 và scratch p20 đạt
+0,2834 Macro-F1. Cả ba giảm mạnh so với in-domain, cho thấy domain shift lớn.
+Pretrained giữ mức cao nhất và giảm ít nhất (0,3660 so với 0,5145 của Custom và
+0,3900 của scratch), ủng hộ lợi ích của pretrained features ngoài miền. So với bản
+patience 7, pretrained p20 tăng in-domain nhưng external giảm nhẹ, tức drop tăng;
+điều này cho thấy train lâu hơn không tự động cải thiện robustness. Scratch có mức
+giảm nhỏ hơn Custom nhưng giá trị tuyệt đối thấp nhất, nên không thể coi là bền hơn.
+
+\section{Đóng góp}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Xây dựng baseline Custom CNN và pipeline huấn luyện có kiểm soát.
+  \item So sánh 3 arm, tách vai trò kiến trúc và pretrained weights.
+  \item EDA và split chống leakage.
+  \item External validation trên GD.
+  \item Protocol cross-dataset và mix-ratio cho RQ3, kèm phân tích domain shift,
+        confusion matrix và Grad-CAM.
+  \item Phân tích lỗi, Grad-CAM và efficiency.
+  \item Demo Streamlit.
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Dataset nhỏ và mất cân bằng.
+  \item Khác biệt domain giữa hai nguồn.
+  \item RQ1 và RQ3 dùng 5 seed; RQ2 dùng 3 seed; phụ lục so sánh ngân sách của RQ3
+        dùng 3 seed.
+  \item RQ3: CI95 của cross-dataset vẫn rộng ($\pm 0,0537$ cho P1, $\pm 0,0191$ cho
+        P2) nên không kết luận các khác biệt nhỏ hơn 0,02.
+  \item RQ3: val ở sweep mix-ratio dùng cả hai nguồn, nên ở mức 0\% epoch được chọn có
+        thể chưa tối ưu cho RealWaste (0,8506 $\pm$ 0,0492).
+  \item RQ3 chỉ đánh giá một cặp nguồn RealWaste--TrashNet và chưa có arm adaptation
+        (fine-tune trên nguồn đích), nên chưa tách được generalization và adaptation.
+  \item Scratch phải sửa recipe hai lần (learning rate, early stopping); cả ba arm
+        đều đã tái sử dụng test sau khi điều chỉnh protocol, đây là deviation đã
+        công bố.
+  \item Final dùng patience 20 cho cả ba arm; giai đoạn debug dùng 7--10. Ngân sách
+        tối đa 50 epoch cho mọi mô hình.
+  \item External GD có tỷ lệ ảnh trùng train cao, đã loại nhưng vẫn có domain shift.
+  \item Chưa đánh giá calibration và OOD detection chuyên sâu.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Bổ sung dữ liệu rác thải Việt Nam.
+  \item Mở rộng sang object detection hoặc segmentation.
+  \item Đánh giá calibration, OOD và robustness.
+  \item Tối ưu mô hình cho thiết bị edge.
+  \item Thử nghiệm multi-label classification.
+\end{itemize}

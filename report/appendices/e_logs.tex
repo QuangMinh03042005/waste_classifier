@@ -1,0 +1,33 @@
+\chapter{Cấu trúc log và artifact}
+
+Mỗi run lưu một thư mục riêng:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+File / thư mục & Nội dung \\
+\midrule
+\texttt{run.json} & metadata, config, trạng thái, kết quả tóm tắt \\
+\texttt{plan.yaml} & bản copy plan đã commit \\
+\texttt{config.yaml} & bản copy config \\
+\texttt{environment.json} & git commit, Python, PyTorch, CUDA, GPU \\
+\texttt{history.jsonl} & metric từng epoch \\
+\texttt{metrics.json} & validation/test metrics \\
+\texttt{last.pt} & checkpoint để resume \\
+\texttt{best.pt} & checkpoint tốt nhất theo validation \\
+\texttt{test.csv} & dự đoán từng ảnh test \\
+\bottomrule
+\end{tabular}
+\caption{Cấu trúc artifact của một run.}
+\label{tab:artifacts}
+\end{table}
+
+Ví dụ với RQ1 (seed 42):
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item Custom (s42): test 0,8872, accuracy 0,8870, best val 0,8746 (epoch 48).
+  \item Pretrained (s42): test 0,9024, accuracy 0,9028, best val 0,8958 (epoch 31).
+  \item Scratch p20 (s42): test 0,6804, accuracy 0,6829, best val 0,7039 (epoch 41).
+\end{itemize}

@@ -1,0 +1,783 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------- Theme ----------
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% ---------- Ngôn ngữ và font ----------
+\usepackage{fontspec}
+\usepackage[vietnamese,english]{babel}
+\babelprovide[import]{vietnamese}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+
+% ---------- Gói ----------
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+
+\graphicspath{{figures/}}
+
+% ---------- Màu và lệnh ----------
+\definecolor{accent}{RGB}{190,55,35}
+\definecolor{muted}{RGB}{95,95,95}
+\definecolor{navy}{RGB}{20,55,110}
+
+\newcommand{\good}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\tinynote}[1]{{\scriptsize\color{muted}#1}}
+\newcommand{\who}[1]{\framesubtitle{\texorpdfstring{\scriptsize\color{muted}Người trình bày: #1}{Người trình bày: #1}}}
+
+% ---------- Thông tin ----------
+\title[Phân loại rác thải bằng CNN]{Phân loại rác thải bằng CNN}
+\subtitle{Kiến trúc, transfer learning và khả năng tổng quát hóa}
+\author[Minh · Cường · Duy]{Đinh Quang Minh \and Dương Tấn Cường \and Lê Thành Duy}
+\institute[ĐH Sài Gòn]{Trường Đại học Sài Gòn}
+\date{Tháng 12/2026}
+
+\begin{document}
+
+% ================= 1. BÌA =================
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1.3pt,color=navy]
+      ([xshift=0.32cm,yshift=-0.32cm]current page.north west)
+      rectangle
+      ([xshift=-0.32cm,yshift=0.32cm]current page.south east);
+    \draw[line width=0.4pt,color=navy]
+      ([xshift=0.45cm,yshift=-0.45cm]current page.north west)
+      rectangle
+      ([xshift=-0.45cm,yshift=0.45cm]current page.south east);
+  \end{tikzpicture}
+
+  \begin{center}
+    \vspace*{-0.22cm}
+    {\fontsize{8}{9}\selectfont ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH}\\[0.03cm]
+    {\small\bfseries TRƯỜNG ĐẠI HỌC SÀI GÒN}\\[0.02cm]
+    {\fontsize{8}{9}\selectfont KHOA TOÁN --- ỨNG DỤNG}\\[0.10cm]
+    \includegraphics[width=1.0cm]{SGU-LOGO.png}\\[0.08cm]
+
+    {\small\bfseries BÁO CÁO CUỐI KỲ}\\[0.02cm]
+    {\fontsize{8}{9}\selectfont Môn Học sâu (858048) --- Lớp DDU1231}\\[0.24cm]
+
+    {\Large\bfseries Phân loại rác thải bằng CNN}\\[0.06cm]
+    {\small Kiến trúc, transfer learning và khả năng tổng quát hóa}\\[0.05cm]
+    {\fontsize{8}{9}\selectfont Đánh giá Custom CNN, MobileNetV3\_small và ablation trên RealWaste, TrashNet, GD}\\[0.22cm]
+
+    {\fontsize{8}{10}\selectfont
+    \begin{tabular}{rl}
+      \textbf{Nhóm:} & 4 \\
+      \textbf{Thành viên:} & Đinh Quang Minh --- 3123580024 \\
+                           & Dương Tấn Cường --- 3123580004 \\
+                           & Lê Thành Duy --- 3123580007 \\
+      \textbf{Giảng viên:} & TS. Đỗ Như Tài \\
+    \end{tabular}}\\[0.14cm]
+    {\fontsize{8}{9}\selectfont TP. Hồ Chí Minh --- 2026}
+  \end{center}
+\end{frame}
+
+% ================= 2. BÀI TOÁN =================
+\begin{frame}{Bài toán và động lực}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      \footnotesize
+      \textbf{Input:} ảnh RGB $224\times224\times3$.\\
+      \textbf{Output:} một trong 5 nhãn + độ tin cậy.
+      \[
+        f:\mathbb{R}^{224\times224\times3}\longrightarrow \{1,\dots,5\}
+      \]
+      \tinynote{1 cardboard · 2 glass · 3 metal · 4 paper · 5 plastic.}
+
+      \vspace{0.12cm}
+      \textbf{Ba khó khăn:}
+      \begin{itemize}
+        \item \textbf{Trong lớp:} cùng nhãn, khác hình dạng/ánh sáng/góc chụp.
+        \item \textbf{Giữa lớp:} glass--plastic, metal--plastic, cardboard--paper.
+        \item \textbf{Khác domain:} RealWaste nền thực tế, TrashNet nền trắng.
+      \end{itemize}
+
+      \begin{block}{Vì sao đo bằng Macro-F1?}
+        \footnotesize Lớp 864--1.403 ảnh (1,62$\times$); accuracy dễ đánh lừa,
+        Macro-F1 cân bằng 5 lớp.
+      \end{block}
+    \column{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{problem_examples.png}\\
+      \tinynote{Cùng một vật liệu, ngoại hình và bối cảnh rất khác.}
+  \end{columns}
+\end{frame}
+
+% ================= 3. BA RQ & PHÂN CÔNG =================
+\begin{frame}{Ba câu hỏi nghiên cứu và phân công}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{8.7cm}>{\raggedright\arraybackslash}p{3.0cm}}
+    \toprule
+    RQ & Câu hỏi & Người trình bày \\
+    \midrule
+    RQ1 & Transfer learning với MobileNetV3\_small có cải thiện Macro-F1 so với
+          Custom CNN không?
+      & Đinh Quang Minh \\
+    RQ2 & Data Augmentation và Class Weighting ảnh hưởng thế nào?
+      & Dương Tấn Cường \\
+    RQ3 & Kết hợp nhiều nguồn có cải thiện tổng quát hóa không, và cần bao nhiêu
+          dữ liệu nguồn thứ hai?
+      & Lê Thành Duy \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.55cm}
+  \begin{block}{Cách trình bày}
+    Mỗi RQ: thiết kế $\to$ kết quả $\to$ kết luận. Ba RQ dùng chung một split,
+    một metric và quy tắc test chỉ đánh giá một lần cuối.
+  \end{block}
+\end{frame}
+
+% ================= 4. DỮ LIỆU =================
+\begin{frame}{Dữ liệu và split}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{class_distribution.png}\\
+      \tinynote{Phân bố 5 lớp sau khi lọc, theo từng nguồn.}
+    \column{0.46\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{4.5pt}
+      \begin{tabular}{lrrrr}
+        \toprule
+        Nguồn & Ảnh & Train & Val & Test \\
+        \midrule
+        RealWaste & 3.092 & 2.163 & 466 & 463 \\
+        TrashNet  & 2.390 & 1.670 & 360 & 360 \\
+        \midrule
+        Tổng      & 5.482 & 3.833 & 826 & 823 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.35cm}
+      \raggedright
+      \begin{itemize}
+        \item Split v1: 70/15/15, seed 42, gộp ảnh trùng pHash $\leq 5$.
+        \item GD chỉ dùng external test, không tham gia train.
+        \item RealWaste: nền thực tế; TrashNet: nền trắng.
+      \end{itemize}
+      \vspace{0.1cm}
+      \tinynote{Nguồn: RealWaste (Single et al., 2023); TrashNet (Thung \& Yang, 2016).}
+  \end{columns}
+\end{frame}
+
+% ================= 5. PHƯƠNG PHÁP =================
+\begin{frame}{Phương pháp và giao thức đánh giá}
+  \who{Đinh Quang Minh}
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.22cm,
+      box/.style={draw,rounded corners,fill=blue!7,minimum height=0.9cm,
+                  minimum width=1.95cm,inner sep=2pt,align=center,font=\scriptsize},
+      arrow/.style={-{Latex[length=2mm]},thick}
+    ]
+    \node[box] (data) {Ảnh\\5.482};
+    \node[box,right=of data] (split) {Split v1\\70/15/15};
+    \node[box,right=of split] (tf) {Transform\\224$\times$224};
+    \node[box,right=of tf] (model) {Model\\CNN};
+    \node[box,right=of model] (val) {Validation\\chọn epoch};
+    \node[box,right=of val] (test) {Test\\một lần};
+    \foreach \a/\b in {data/split,split/tf,tf/model,model/val,val/test}
+      \draw[arrow] (\a)--(\b);
+  \end{tikzpicture}
+
+  \vspace{0.55cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item Chọn model/epoch theo validation Macro-F1.
+        \item Test không dùng chọn hyperparameter hay biến thể.
+        \item Seed: RQ1 và RQ3 dùng 5 seed; RQ2 dùng 3 seed.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item Metric: Accuracy, Precision, Recall, Macro-F1, confusion matrix.
+        \item Báo mean $\pm$ std; RQ3 thêm CI95 theo phân phối $t$.
+        \item RQ1 đã tái sử dụng test sau khi chỉnh protocol ---
+              công bố ở phần hạn chế.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================= 6. RQ1 THIẾT KẾ =================
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{10}{12}\selectfont\color{muted}PHẦN 1/3}\\[0.25cm]
+  {\LARGE\bfseries RQ1 --- Kiến trúc}\\[0.12cm]
+  {\small\color{muted}Người trình bày: Đinh Quang Minh}\\[0.65cm]
+  {\small\color{muted}Câu hỏi nghiên cứu}\\[0.12cm]
+  \begin{minipage}{0.84\textwidth}
+    \centering
+    {\large\itshape “Transfer learning với MobileNetV3\_small có cải thiện Macro-F1 so với Custom CNN không?”}
+  \end{minipage}
+  \vfill
+\end{frame}
+
+\begin{frame}{RQ1 --- Thiết kế ba nhánh}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{block}{Mục tiêu}
+        Tách ảnh hưởng của kiến trúc khỏi ảnh hưởng của pretrained weights.
+      \end{block}
+      \begin{itemize}
+        \item Cùng input $224\times224$, cùng ngân sách 50 epoch.
+        \item Cùng early stopping patience 20, 5 seed.
+        \item Chọn cấu hình trên validation trước khi khóa test.
+      \end{itemize}
+    \column{0.50\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{lccc}
+        \toprule
+        Arm & Khởi tạo & Tham số & GFLOPs \\
+        \midrule
+        C --- Custom & từ đầu & 1,17 M & 5,17 \\
+        P --- pretrained & ImageNet & 1,52 M & 0,11 \\
+        S --- scratch & không & 1,52 M & 0,11 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.35cm}
+      \raggedright
+      \tinynote{Full fine-tune, dropout 0,2/0,3. Nguồn: Howard et al., 2019;
+      Deng et al., 2009.}
+  \end{columns}
+\end{frame}
+
+% ================= 7. CUSTOM CNN =================
+\begin{frame}{RQ1 --- Custom CNN}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{CUSTOM_CNN.png}\\
+      \tinynote{Sơ đồ khối: input $\to$ stem $\to$ 4 stage $\to$ flatten $\to$ head.}
+    \column{0.52\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \begin{tabular}{lll}
+        \toprule
+        Khối & Cấu hình & Vai trò \\
+        \midrule
+        Stem & Conv $3\times3$, 3$\to$32, BN, ReLU & đặc trưng cơ bản \\
+        Stage 1 & Conv $3\times3$ 32, MaxPool & cạnh, biên \\
+        Stage 2 & 2$\times$Conv $3\times3$ 64, MaxPool & texture \\
+        Stage 3 & 2$\times$Conv $3\times3$ 128, MaxPool & bộ phận \\
+        Stage 4 & 2$\times$Conv $3\times3$ 256, MaxPool & ngữ nghĩa \\
+        Head & GAP, dropout 0,3, FC 5 & phân loại \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.25cm}
+      \raggedright
+      \tinynote{Đầu ra: $224^2\to112^2\to56^2\to28^2\to14^2\to1^2$.
+      Mỗi stage kết thúc bằng MaxPool $2\times2$; không residual.
+      1,17 M tham số, 5,17 GFLOPs.}
+  \end{columns}
+\end{frame}
+
+% ================= 8. MOBILENET =================
+\begin{frame}{RQ1 --- MobileNetV3\_small}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.50\textwidth}
+      \small
+      \textbf{Cấu trúc:}
+      \begin{itemize}
+        \item Stem: conv $3\times3$.
+        \item 11 bneck: mở rộng $1\times1$ $\to$ depthwise $3\times3$
+              $\to$ SE (phần lớn block) $\to$ thu $1\times1$; h-swish.
+        \item Head: conv $1\times1$ $\to$ pool $\to$ FC $576\to1024\to5$.
+      \end{itemize}
+      \vspace{0.2cm}
+      \begin{block}{Điểm mấu chốt}
+        Pretrained và scratch dùng \textbf{cùng kiến trúc}; chỉ khác
+        khởi tạo trọng số.
+      \end{block}
+    \column{0.46\textwidth}
+      \centering
+      \small
+      \begin{tabular}{lcc}
+        \toprule
+        & Pretrained & Scratch \\
+        \midrule
+        Khởi tạo & ImageNet & ngẫu nhiên \\
+        Macro-F1 & \good{0,8945} & 0,6734 \\
+        Tham số & 1,52 M & 1,52 M \\
+        GFLOPs & 0,11 & 0,11 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.35cm}
+      \raggedright
+      \tinynote{Full fine-tune, dropout 0,2. Nguồn: Howard et al., 2019;
+      Deng et al., 2009.}
+  \end{columns}
+\end{frame}
+
+% ================= 9. RQ1 KẾT QUẢ =================
+\begin{frame}{RQ1 --- Kết quả trên test}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.44\textwidth}
+      \small
+      \begin{tabular}{lc}
+        \toprule
+        Arm & Macro-F1 \\
+        \midrule
+        P --- pretrained & \good{0,8945} $\pm$ 0,0081 \\
+        C --- Custom     & 0,8863 $\pm$ 0,0057 \\
+        S --- scratch    & 0,6734 $\pm$ 0,0144 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.35cm}
+      \raggedright
+      \begin{itemize}
+        \item Pretrained hơn Custom \good{+0,0082}, thắng 5/5 seed.
+        \item Nhưng vẫn dưới ngưỡng hiệu quả thực tiễn $\geq 0,02$.
+        \item Scratch thấp hơn pretrained \good{0,2211} --- gần 15 lần std.
+      \end{itemize}
+    \column{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{test_macro_f1.png}
+  \end{columns}
+\end{frame}
+
+% ================= 10. RQ1 EXTERNAL =================
+\begin{frame}{RQ1 --- External validation trên GD}
+  \who{Đinh Quang Minh}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Arm & In-domain Macro-F1 & GD Macro-F1 & Drop \\
+    \midrule
+    C --- Custom CNN       & 0,8863 & 0,3718 & 0,5145 \\
+    P --- pretrained       & \good{0,8945} & \good{0,5285} & \good{0,3660} \\
+    S --- scratch          & 0,6734 & 0,2834 & 0,3900 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.55cm}
+  \begin{itemize}
+    \item Cả ba đều giảm mạnh khi đổi domain.
+    \item Pretrained giữ mức cao nhất và giảm ít nhất.
+    \item Scratch drop nhỏ hơn Custom nhưng giá trị tuyệt đối thấp nhất
+          --- không thể coi là bền hơn.
+  \end{itemize}
+  \vspace{0.1cm}
+  \tinynote{GD: ảnh ngoài phân phối, không dùng để chọn model.}
+\end{frame}
+
+% ================= 11. RQ1 GRAD-CAM =================
+\begin{frame}{RQ1 --- Grad-CAM: mô hình sai ở đâu?}
+  \who{Đinh Quang Minh}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.58\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{gradcam_compare_test.png}\\
+      \tinynote{Grad-CAM tại lớp dự đoán, seed 42.}
+    \column{0.40\textwidth}
+      \begin{itemize}
+        \item Tỷ lệ lỗi test (seed 42): Custom 11,30\%; pretrained 9,72\%;
+              scratch 31,71\%.
+        \item Custom và pretrained thường chú ý vào vật thể; scratch
+              chú ý nền/viền.
+        \item Cặp nhầm phổ biến: metal--plastic, glass--plastic,
+              cardboard--paper.
+      \end{itemize}
+      \vspace{0.2cm}
+      \begin{block}{Nhận xét}
+        Lỗi không chỉ do thiếu đặc trưng vật liệu mà còn do mô hình
+        bám vào bối cảnh.
+      \end{block}
+  \end{columns}
+\end{frame}
+
+% ================= 12. RQ1 KẾT LUẬN =================
+\begin{frame}{RQ1 --- Kết luận}
+  \who{Đinh Quang Minh}
+  \begin{block}{Trả lời RQ1}
+    Kiến trúc không phải yếu tố quyết định. Cùng kiến trúc MobileNet,
+    pretrained hơn scratch \textbf{0,2211}; Custom CNN từ đầu chỉ kém
+    pretrained \textbf{0,0082}.
+  \end{block}
+
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Pretrained dùng ít hơn 46 lần FLOPs và nhanh hơn khoảng 3 lần trên CPU.
+    \item Ngoài miền, pretrained vẫn tốt nhất nhưng giảm 0,3660.
+    \item Grad-CAM cho thấy lỗi tập trung ở các cặp dễ nhầm và vùng nền.
+  \end{itemize}
+
+  \vfill
+  {\color{accent}\bfseries $\rightarrow$ Tiếp theo: Dương Tấn Cường --- RQ2.}
+\end{frame}
+
+% ================= 13. RQ2 THIẾT KẾ =================
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{10}{12}\selectfont\color{muted}PHẦN 2/3}\\[0.25cm]
+  {\LARGE\bfseries RQ2 --- Data Augmentation và Class Weighting}\\[0.12cm]
+  {\small\color{muted}Người trình bày: Dương Tấn Cường}\\[0.65cm]
+  {\small\color{muted}Câu hỏi nghiên cứu}\\[0.12cm]
+  \begin{minipage}{0.84\textwidth}
+    \centering
+    {\large\itshape “Data Augmentation và Class Weighting ảnh hưởng thế nào?”}
+  \end{minipage}
+  \vfill
+\end{frame}
+
+\begin{frame}{RQ2 --- Thiết kế ablation}
+  \who{Dương Tấn Cường}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{block}{Mục tiêu}
+        Đo riêng tác động của augmentation và class weighting.
+      \end{block}
+      \begin{itemize}
+        \item Cố định MobileNetV3\_small pretrained, full fine-tune.
+        \item Split v1, batch 64, AdamW $10^{-3}$, 50 epoch, patience 20.
+        \item 3 seed: 42, 123, 2024; mỗi arm chỉ khác một biến.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{lcc}
+        \toprule
+        Arm & Augmentation & Class weighting \\
+        \midrule
+        Full   & \checkmark & \checkmark \\
+        No-Aug & ---        & \checkmark \\
+        No-CW  & \checkmark & --- \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.35cm}
+      \raggedright
+      \tinynote{Augmentation: RandomResizedCrop, flip, rotation, ColorJitter,
+      RandomErasing. Class weighting: $w_c=N/(K n_c)$, clip $[0{,}5;3{,}0]$.}
+  \end{columns}
+\end{frame}
+
+% ================= 14. RQ2 KẾT QUẢ =================
+\begin{frame}{RQ2 --- Kết quả và paired delta}
+  \who{Dương Tấn Cường}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.46\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lcc}
+        \toprule
+        Arm & Macro-F1 & So với Full \\
+        \midrule
+        Full   & \good{0,9331} $\pm$ 0,0043 & --- \\
+        No-Aug & 0,9037 $\pm$ 0,0077 & $-0,0294$ \\
+        No-CW  & 0,9263 $\pm$ 0,0072 & $-0,0068$ \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.3cm}
+      \raggedright
+      \begin{itemize}
+        \item Bỏ augmentation: giảm \good{0,0294}; cả 3 seed đều giảm $>0{,}01$.
+        \item Bỏ class weighting: giảm 0,0068; dương ở cả 3 seed nhưng
+              \textbf{chưa đạt ngưỡng 0,01}.
+      \end{itemize}
+    \column{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{rq2_paired_deltas.png}
+  \end{columns}
+\end{frame}
+
+% ================= 15. RQ2 PER-CLASS =================
+\begin{frame}{RQ2 --- Per-class recall}
+  \who{Dương Tấn Cường}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{rq2_per_class_recall.png}
+    \column{0.44\textwidth}
+      \begin{itemize}
+        \item Full hơn No-Aug rõ nhất ở cardboard (0,9513 so với 0,8974)
+              và glass (0,9396 so với 0,8986).
+        \item Full hơn No-CW ở glass \good{+0,0241} và cardboard
+              \good{+0,0128}; metal thấp hơn nhẹ ($-0,0037$).
+        \item Paper gần như không đổi.
+      \end{itemize}
+      \vspace{0.2cm}
+      \begin{block}{Lưu ý}
+        std theo seed của cardboard là 0,020--0,024; $n=3$, chưa có CI95.
+        Đây chỉ là tín hiệu định hướng.
+      \end{block}
+  \end{columns}
+\end{frame}
+
+% ================= 16. RQ2 KẾT LUẬN =================
+\begin{frame}{RQ2 --- Kết luận}
+  \who{Dương Tấn Cường}
+  \begin{block}{Trả lời RQ2}
+    Augmentation có lợi trong ngân sách 50 epoch ($0{,}9331 \to 0{,}9037$
+    khi bỏ). Class weighting giảm 0,0068 nhưng chưa đạt ngưỡng 0,01,
+    nên \textbf{chưa thể kết luận có lợi}.
+  \end{block}
+
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Giả thuyết minority recall chưa xác nhận: Full nhích cao hơn ở
+          glass/cardboard nhưng std lớn.
+    \item 7/9 run chạm 50 epoch; kết quả gắn với ngân sách này.
+  \end{itemize}
+
+  \vfill
+  {\color{accent}\bfseries $\rightarrow$ Tiếp theo: Lê Thành Duy --- RQ3.}
+\end{frame}
+
+% ================= 17. RQ3 THIẾT KẾ =================
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{10}{12}\selectfont\color{muted}PHẦN 3/3}\\[0.25cm]
+  {\LARGE\bfseries RQ3 --- Khả năng tổng quát hóa}\\[0.12cm]
+  {\small\color{muted}Người trình bày: Lê Thành Duy}\\[0.65cm]
+  {\small\color{muted}Câu hỏi nghiên cứu}\\[0.12cm]
+  \begin{minipage}{0.84\textwidth}
+    \centering
+    {\large\itshape “Kết hợp nhiều nguồn có cải thiện tổng quát hóa không, và cần bao nhiêu dữ liệu nguồn thứ hai?”}
+  \end{minipage}
+  \vfill
+\end{frame}
+
+\begin{frame}{RQ3 --- Thiết kế protocol}
+  \who{Lê Thành Duy}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.54\textwidth}
+      \small
+      \begin{tabular}{lll}
+        \toprule
+        Protocol & Train & Test \\
+        \midrule
+        P1 & RealWaste & toàn bộ TrashNet \\
+        P2 & TrashNet  & toàn bộ RealWaste \\
+        P3 & Pooled    & held-out từng nguồn \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.3cm}
+      \raggedright
+      \begin{itemize}
+        \item P1: 2.163/466 train/val; test 2.390 ảnh.
+        \item P2: 1.670/360 train/val; test 3.092 ảnh.
+        \item P3: 3.833/826 train/val; test 463 + 360 ảnh.
+      \end{itemize}
+    \column{0.44\textwidth}
+      \begin{block}{Mix-ratio}
+        Giữ 100\% train RealWaste, thêm 0, 25, 50, 75\% group TrashNet
+        để đo cần bao nhiêu dữ liệu nguồn thứ hai.
+      \end{block}
+      \begin{itemize}
+        \item 5 seed: 42, 123, 2024, 7, 3407.
+        \item 35 run, 117,6 phút GPU local.
+        \item Cùng MobileNet pretrained, patience 7.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================= 18. RQ3 CROSS-DATASET =================
+\begin{frame}{RQ3 --- Kết quả cross-dataset}
+  \who{Lê Thành Duy}
+  \centering
+  \small
+  \begin{tabular}{llcc}
+    \toprule
+    Protocol & Test & Macro-F1 & CI95 \\
+    \midrule
+    P1 & TrashNet & 0,2971 $\pm$ 0,0432 & $\pm 0,0537$ \\
+    P2 & RealWaste & 0,4694 $\pm$ 0,0154 & $\pm 0,0191$ \\
+    P3 & RealWaste held-out & \good{0,8992} $\pm$ 0,0037 & $\pm 0,0045$ \\
+    P3 & TrashNet held-out & \good{0,8869} $\pm$ 0,0081 & $\pm 0,0100$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.45cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item P1: 60,4\% ảnh TrashNet bị đoán cardboard;
+              F1 glass 0,219, plastic 0,231.
+        \item P2: 32,9\% ảnh RealWaste bị đoán paper.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item Mô hình học bối cảnh của nguồn huấn luyện, không chỉ học vật liệu.
+        \item Bất đối xứng: P1 (RealWaste $\to$ TrashNet) khó hơn P2.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================= 19. RQ3 MIX =================
+\begin{frame}{RQ3 --- Mix-ratio}
+  \who{Lê Thành Duy}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{rq3_dose_response.png}
+    \column{0.42\textwidth}
+      \begin{itemize}
+        \item 0\%: TrashNet 0,4032 $\pm$ 0,0474.
+        \item 25\%: \good{0,8009} $\pm$ 0,0252 ($+0,3977$).
+        \item 50\%: 0,8485; 75\%: 0,8692; 100\%: 0,8869.
+        \item RealWaste dao động 0,85--0,90 ở mọi mức.
+      \end{itemize}
+      \vspace{0.2cm}
+      \begin{block}{Kết luận}
+        Từ 50\% trở đi đường cong bão hòa trong sai số đo; không cần
+        thu thêm quá nhiều dữ liệu nguồn thứ hai.
+      \end{block}
+  \end{columns}
+\end{frame}
+
+% ================= 20. RQ3 GRAD-CAM =================
+\begin{frame}{RQ3 --- Cơ chế domain shift}
+  \who{Lê Thành Duy}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{rq3_gradcam_p1.png}\\
+      \tinynote{P1: cardboard $\to$ glass}
+    \column{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{rq3_gradcam_p2.png}\\
+      \tinynote{P2: cardboard $\to$ paper}
+  \end{columns}
+
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item P1: băng dính bóng trên cardboard bị đoán glass.
+    \item P2: khay cardboard trên nền trắng bị đoán paper vì bám viền nền.
+    \item Mô hình đơn nguồn học bối cảnh của nguồn huấn luyện, không chỉ vật liệu.
+  \end{itemize}
+\end{frame}
+
+% ================= 21. RQ3 KẾT LUẬN =================
+\begin{frame}{RQ3 --- Kết luận}
+  \who{Lê Thành Duy}
+  \begin{block}{Trả lời RQ3}
+    Pooled hơn đơn nguồn \textbf{+0,4320} trên RealWaste và
+    \textbf{+0,5679} trên TrashNet; cả 5 seed đều dương.
+  \end{block}
+
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Cải thiện đến từ việc mô hình không còn phải chuyển miền,
+          không phải adaptation tốt hơn.
+    \item 25\% nguồn thứ hai đã đạt 0,8009 --- phần lớn mức 0,8869 của pooled.
+    \item Bất đối xứng: RealWaste $\to$ TrashNet khó hơn chiều ngược lại.
+  \end{itemize}
+\end{frame}
+
+% ================= 22. TỔNG HỢP =================
+\begin{frame}{Tổng hợp kết quả 3 RQ}
+  \who{Lê Thành Duy}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}}
+    \toprule
+    RQ & Kết quả chính & Kết luận \\
+    \midrule
+    RQ1 & Pretrained hơn Custom $+0{,}0082$; hơn scratch $0{,}2211$
+      & Pretrained weights quan trọng hơn kiến trúc \\
+    RQ2 & Augmentation $+0{,}0294$; class weighting $+0{,}0068$
+      & Giữ augmentation; class weighting chưa đủ bằng chứng \\
+    RQ3 & Pooled $+0{,}4320$ / $+0{,}5679$; 25\% nguồn thứ hai đã đạt phần lớn
+      & Domain shift là rào cản chính \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.45cm}
+  \begin{block}{Thông điệp chung}
+    Dữ liệu/pretrained $>$ kiến trúc; domain shift $>$ mọi tinh chỉnh kiến trúc.
+  \end{block}
+\end{frame}
+
+% ================= 23. HẠN CHẾ =================
+\begin{frame}{Hạn chế và tính trung thực}
+  \who{Lê Thành Duy}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+      \begin{itemize}
+        \item \textbf{Test reuse:} RQ1 đã tái sử dụng test sau khi điều chỉnh
+              protocol; kết quả được công bố, không che giấu.
+        \item \textbf{RQ2 $n=3$:} chưa có CI95; class weighting chưa kết luận.
+        \item \textbf{Domain shift:} chỉ một cặp nguồn, chưa có arm adaptation.
+      \end{itemize}
+    \column{0.49\textwidth}
+      \begin{itemize}
+        \item \textbf{CI cross-dataset còn rộng:} 5 seed nhưng P1 vẫn
+              $\pm 0,0537$.
+        \item \textbf{Ngân sách epoch:} RQ2 7/9 run chạm 50 epoch;
+              RQ3 0/35 run chạm 50.
+        \item \textbf{Không có grid công bằng tuyệt đối:} optimizer protocol
+              giữ cố định, không tối ưu riêng cho từng arm.
+      \end{itemize}
+  \end{columns}
+
+  \vspace{0.45cm}
+  \begin{block}{Nguyên tắc}
+    Không chọn lọc kết quả, không chỉnh số; mọi kết luận bất lợi vẫn được giữ.
+  \end{block}
+\end{frame}
+
+% ================= 24. KẾT LUẬN =================
+\begin{frame}{Kết luận chung}
+  \who{Lê Thành Duy}
+  \small
+  \begin{enumerate}
+    \item \textbf{Kiến trúc không quyết định:} pretrained hơn Custom
+          $+0{,}0082$, dưới ngưỡng 0,02; pretrained hơn scratch $0{,}2211$.
+    \item \textbf{Augmentation có lợi} ($-0{,}0294$ khi bỏ);
+          \textbf{class weighting chưa đủ bằng chứng} ($-0{,}0068$).
+    \item \textbf{Domain shift là rào cản chính:} pooled hơn đơn nguồn
+          $+0{,}43$ đến $+0{,}57$ Macro-F1; 25\% nguồn thứ hai đã đạt
+          phần lớn lợi ích.
+  \end{enumerate}
+
+  \vspace{0.35cm}
+  \begin{block}{Hướng tiếp theo}
+    Domain adaptation, thêm nguồn dữ liệu, calibration/Grad-CAM cho demo,
+    và đánh giá ngoài miền với nhiều bộ dữ liệu hơn.
+  \end{block}
+\end{frame}
+
+% ================= 25. CẢM ƠN =================
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge\bfseries Cảm ơn thầy cô và các bạn!}\\[0.55cm]
+  {\large Câu hỏi và thảo luận}\\[0.9cm]
+  \includegraphics[width=1.5cm]{SGU-LOGO.png}
+  \vfill
+\end{frame}
+
+\end{document}
